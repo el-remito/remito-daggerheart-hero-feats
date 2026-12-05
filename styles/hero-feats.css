@@ -2675,6 +2675,75 @@ details[open] > summary .rdhf-arrow {
 }
 
 /* Refund is still the destructive verb, so it keeps the module-wide danger hover. */
+/* v1.10.0: the owner's change prompt. A DialogV2 given the `rdhf` class, so the module's
+   tokens are in scope — and so `.rdhf button { color: inherit }` reaches its buttons too,
+   which is why both are stated in full at 0,3,1 (the v1.9.4 trap, see CLAUDE.md). The
+   cards reuse .rdhf-feat-change, so they read as the block My Feats is about to show. */
+.rdhf-change-prompt .rdhf-prompt-intro {
+    margin: 0 0 8px;
+}
+
+.rdhf-change-prompt .rdhf-prompt-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 4px 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    /* About three cards; past that the list scrolls and the buttons stay put. */
+    max-height: 18rem;
+    overflow-y: auto;
+}
+
+.rdhf-change-prompt .rdhf-prompt-card {
+    margin: 0;
+}
+
+.rdhf-change-prompt .rdhf-prompt-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.rdhf-change-prompt .rdhf-feat-img {
+    width: 28px;
+    height: 28px;
+}
+
+.rdhf-change-prompt .rdhf-prompt-note {
+    padding-left: 8px;
+    border-left: 2px solid var(--rdhf-changed);
+    font-style: italic;
+}
+
+/* Gold BUTTON = the action to take. Gold CHIPS keep their meaning (neutral / NEW); a
+   button is never read as a chip, so the two do not collide. */
+.rdhf.rdhf-change-prompt button.rdhf-prompt-now {
+    background: var(--rdhf-gold);
+    border: 1px solid var(--rdhf-gold);
+    color: var(--dark, #222222);
+    font-weight: 600;
+}
+
+.rdhf.rdhf-change-prompt button.rdhf-prompt-now:hover {
+    background: color-mix(in srgb, var(--rdhf-gold) 80%, white);
+    border-color: color-mix(in srgb, var(--rdhf-gold) 80%, white);
+    color: var(--dark, #222222);
+}
+
+.rdhf.rdhf-change-prompt button.rdhf-prompt-later {
+    background: transparent;
+    border: 1px solid var(--rdhf-border);
+    color: var(--rdhf-ink);
+}
+
+.rdhf.rdhf-change-prompt button.rdhf-prompt-later:hover {
+    border-color: var(--rdhf-ink-muted);
+    background: var(--rdhf-panel-soft);
+    color: var(--rdhf-ink);
+}
+
 .rdhf button.rdhf-change-btn.rdhf-danger:hover {
     border-color: var(--rdhf-unmet);
     background: color-mix(in srgb, var(--rdhf-unmet) 12%, transparent);

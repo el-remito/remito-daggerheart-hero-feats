@@ -16,15 +16,23 @@
  *     only `options.isFirstRender` counts, which is true on every OPEN (a closed window
  *     renders from scratch) and on nothing else.
  *   - for a change that lands while the sheet is open — the badge repaints for that.
- *   - again within COOLDOWN_MS of a "Later" (or a dismissed dialog), per character. "Look
- *     now" sets no cooldown: it takes them to the answer, and closing the catalog without
- *     giving one is exactly the case the next open should ask about again. Held in memory,
- *     so a reload — a new session — asks once more.
+ *   - again within COOLDOWN_MS of "Ask me later" (or a dismissed dialog), per character.
+ *     "Look now" sets no cooldown: it takes them to the answer, and closing the catalog
+ *     without giving one is exactly the case the next open should ask about again. Held
+ *     in memory, so a reload — a new session — asks once more.
+ *
+ * The dialog is a SIGNPOST, not a decision surface: one display-only card per Feat (icon,
+ * name, date, the GM's note), and no Keep or Refund of its own — answering without the
+ * Feat's text in front of you is the thing the My Feats row exists to prevent. The cards
+ * reuse the catalog's change-block classes so the dialog and the row it leads to read as
+ * one thing; the `rdhf` class on the dialog is what brings the module's tokens into scope.
  */
 
-import { ACTOR_TYPES } from '../constants.mjs';
-import { getChangePrompt, getRefunds } from '../settings.mjs';
+import { ACTOR_TYPES, PREFIX } from '../constants.mjs';
+import { getChangePrompt, getRegistry } from '../settings.mjs';
 import { getState, acquisitionOf, pendingFor } from '../data/actor-state.mjs';
+import { normalizeFeat } from '../data/registry.mjs';
+import { formatDay } from '../apps/date-text.mjs';
 
 const COOLDOWN_MS = 5 * 60 * 1000;
 
@@ -62,23 +70,27 @@ async function ask(actor, pending) {
   try {
     const { DialogV2 } = foundry.applications.api;
     const esc = foundry.utils.escapeHTML;
-    const names = pending.map(uuid => `<li>${esc(featName(actor, uuid))}</li>`).join('');
-    // The prompt may only offer what the row can do: Refund exists only on that route.
-    const actionKey = getRefunds().changed.enabled
-      ? 'RDHF.changePrompt.dialog.refund'
-      : 'RDHF.changePrompt.dialog.keep';
+    const title =
+      pending.length === 1
+        ? game.i18n.localize('RDHF.changePrompt.dialog.titleOne')
+        : game.i18n.format('RDHF.changePrompt.dialog.titleMany', { count: pending.length });
 
     const answer = await DialogV2.wait({
-      window: { title: 'RDHF.changePrompt.dialog.title', icon: 'fa-solid fa-code-compare' },
+      classes: [PREFIX, `${PREFIX}-change-prompt`],
+      window: { title, icon: 'fa-solid fa-code-compare' },
+      position: { width: 460 },
       content:
-        `<p>${game.i18n.format('RDHF.changePrompt.dialog.intro', { name: esc(actor.name) })}</p>` +
-        `<ul>${names}</ul>` +
-        `<p>${game.i18n.localize(actionKey)}</p>`,
+        `<p class="${PREFIX}-prompt-intro">` +
+        game.i18n.format('RDHF.changePrompt.dialog.intro', {
+          name: `<strong>${esc(actor.name)}</strong>`
+        }) +
+        `</p><ul class="${PREFIX}-prompt-list">${pending.map(uuid => card(actor, uuid)).join('')}</ul>`,
       buttons: [
         {
           action: 'now',
           label: 'RDHF.changePrompt.dialog.now',
           icon: 'fa-solid fa-eye',
+          class: `${PREFIX}-prompt-now`,
           default: true,
           callback: () => 'now'
         },
@@ -86,10 +98,12 @@ async function ask(actor, pending) {
           action: 'later',
           label: 'RDHF.changePrompt.dialog.later',
           icon: 'fa-solid fa-clock',
+          class: `${PREFIX}-prompt-later`,
+          tooltip: 'RDHF.changePrompt.dialog.laterTooltip',
           callback: () => 'later'
         }
       ],
-      // A dismissed dialog resolves null and is read as Later.
+      // A dismissed dialog resolves null and is read as "Ask me later".
       rejectClose: false
     });
 
@@ -105,14 +119,31 @@ async function ask(actor, pending) {
 }
 
 /**
- * The name the owner knows the Feat by: their own embedded copy, which is what the
- * acquisition record points at. The world item and the raw uuid are fallbacks for a copy
- * that was deleted by hand.
+ * One Feat as a miniature of its My Feats change block. Name and icon come from the
+ * owner's own embedded copy, which is what the acquisition points at; the date and note
+ * from the registry, exactly where the catalog reads them. The note is GM prose and is
+ * escaped here — `content` is raw HTML.
  */
-function featName(actor, uuid) {
+function card(actor, uuid) {
+  const esc = foundry.utils.escapeHTML;
   const entry = acquisitionOf(getState(actor), uuid);
-  const own = actor.items.get(entry?.itemId)?.name;
-  if (own) return own;
+  const item = actor.items.get(entry?.itemId);
+  const feat = normalizeFeat(uuid, getRegistry().feats?.[uuid]);
+  const name = item?.name ?? worldName(uuid);
+  const img = item?.img ? `<img class="${PREFIX}-feat-img" src="${esc(item.img)}" alt="">` : '';
+  const note = String(feat.updateNote ?? '').trim();
+  return (
+    `<li class="${PREFIX}-feat-change ${PREFIX}-prompt-card">` +
+    `<div class="${PREFIX}-prompt-head">${img}<span class="${PREFIX}-feat-name">${esc(name)}</span></div>` +
+    `<p class="${PREFIX}-feat-change-when"><i class="fa-solid fa-code-compare"></i> ` +
+    `${game.i18n.format('RDHF.catalog.changedOn', { date: formatDay(feat.updatedAt) })}</p>` +
+    (note ? `<p class="${PREFIX}-feat-change-note ${PREFIX}-prompt-note">${esc(note)}</p>` : '') +
+    '</li>'
+  );
+}
+
+/** A copy deleted by hand still needs a name: the world item, else the raw uuid. */
+function worldName(uuid) {
   try {
     // World items only (a compendium uuid cannot resolve synchronously), hence the guard.
     return fromUuidSync(uuid)?.name ?? uuid;

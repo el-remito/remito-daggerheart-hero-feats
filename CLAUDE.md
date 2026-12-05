@@ -250,6 +250,10 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   and was fixed in v1.9.4. A button that keeps the system's fill must restore the text colour; one
   in the module's palette must state background, border and colour, hover included, at
   `.rdhf button.<class>` so it ties 0,2,1 and wins on source order.
+- **Gold on a BUTTON means "the action to take"** (v1.10.0, the change prompt's Look now), which is
+  not the gold of a CHIP (neutral information, or NEW when filled). A button is never read as a
+  chip, so the two do not collide — do not "fix" Look now to the changed purple: purple (to match
+  Keep) was proposed and the GM chose gold as the more inviting call to action.
 - **Compendium UUIDs cannot resolve synchronously.** `fromUuidSync` is world-documents-only, which
   is why full descriptions load lazily on row expand.
 - **Roll data — the sibling modules' note is half wrong.** `DhpActor.getRollData()`
@@ -1155,8 +1159,15 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   sheet is open** (the badge repaints); a **5-minute in-memory cooldown per character, started only
   by Later or a dismissal** — Look now sets none, because closing the catalog unanswered is exactly
   what the next open should ask about, and a reload is a new session; an `asking` set so two sheets
-  of one character never stack two dialogs; and the wording follows `refunds.changed.enabled`, so
-  the dialog never offers a Refund the row does not have. **Look now** goes through
+  of one character never stack two dialogs. The dialog is a **signpost, not a decision surface**:
+  one display-only card per Feat (icon and name from the owner's embedded copy, date and
+  `updateNote` from the registry), built from the catalog's own `.rdhf-feat-change` classes so it
+  reads as the block My Feats is about to show, and **no Keep or Refund in it** — answering without
+  the Feat's text in front of you is what the row exists to prevent. Its wording is deliberately
+  neutral ("A Feat changelog has affected Feats taken by…") and mentions no refund, so it is the
+  same whichever refund routes are on. It carries the `rdhf` class to bring the module tokens into
+  scope, which also brings `.rdhf button { color: inherit }` — so both buttons are stated in full
+  at 0,3,1. **Look now** goes through
   `openCatalog(actor, { focus })`: `_focusOn` switches to My Feats, `render()` adds the uuids to
   `_openRows` AFTER `_captureOpenRows` (which rebuilds the set from the DOM and would drop them),
   and `_onRender` consumes `_focus` once and scrolls by hand, because `scrollIntoView` would park
