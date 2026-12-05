@@ -366,6 +366,29 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   `resourceAtLeast:` additionally fall back when the key is not in `TRAITS` /
   `RESOURCE_REQS`, because `game.i18n.localize` would otherwise print the literal
   `RDHF.trait.foo` at the player.
+- **The requirement ORDER is a display convention, stated once in `checkRequirements`, and the
+  expression has no fixed place in it** (v1.9.2). Level · Resources · Traits · Features · Class ·
+  Subclass · *default* · Investment · Narrative; Investment closes the clauses the module checks.
+  The expression used to be pushed last, after Investment, so a GM who reached for it only because
+  the Trait fields cannot say OR ("Instinct 1 or Knowledge 1") got a row that read differently from
+  every Feat beside it — reported as a Rule Automation bug, because the Feat happened to be exempt.
+  It is now BUILT first and PLACED by `place(slot)` at the end of each section: `expressionSlot`
+  reads the parsed branches and, if EVERY atom maps to one section (`ATOM_SLOTS`: level and tier →
+  Level, …, `categoryAtLeast` → Investment), the chip goes after that section's structured clauses;
+  a mix, or any atom with no structured counterpart (domain, spellcasting, community, ancestry),
+  takes the default slot. An atom `describeAtom` could not recognize counts as its own kind, so one
+  typo sends an otherwise all-Trait expression to the default slot rather than claiming to be about
+  Traits. Nothing reads a clause by POSITION — the refund planner finds its clause by `kind` — so the
+  move is display-only; keep it that way.
+- **Class and Subclass match by `classNameMatches`, every other name by `sameName`** (v1.9.2).
+  Players rename the class item on their sheet ("Warlock (Dread/Splendor)", "New Name (Original
+  Name)"), and the exact match stopped them qualifying. The whole name is tried, then each piece
+  split at `(`, `)` and `/` — those three only: a space does NOT split, so "Knowledge" never answers
+  "School of Knowledge" and "Dread Warlock" does not answer "Warlock". One-way: the REQUIRED name is
+  looked for in the CHARACTER's, so "Warlock (Dread)" required is not met by a plain "Warlock".
+  Structured fields and `classIs:` / `subclassIs:` atoms alike, main class and multiclass alike.
+  Feature names deliberately stay exact: `planRefund`'s cascade matches on them, and a looser rule
+  there would let one refund take more Feats with it.
 - **`apps/requirement-text.mjs` is the one place a descriptor becomes text**, because two apps now
   render the same requirements: the player catalog with met/unmet state, and the GM registry's
   Feats rows without it. `describeRequirements(feat, labels)` is the GM read — it calls

@@ -75,6 +75,35 @@ export function sameName(a, b) {
   return String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
 }
 
+/**
+ * Does the character's Class or Subclass name answer a required one? The whole name is
+ * tried first, then each piece of it between `(`, `)` and `/` — so a player who renamed
+ * their class "Warlock (Dread/Splendor)" still answers "Warlock", and one who renamed a
+ * subclass "New Name (Original Name)" still answers "Original Name".
+ *
+ * Deliberately narrow, and deliberately ONE-WAY:
+ *   - only those three characters split. A space does not, so a multi-word name can never
+ *     be answered by one of its words ("Knowledge" does not satisfy "School of Knowledge"),
+ *     and "Dread Warlock" does not answer "Warlock".
+ *   - the REQUIRED name is looked for inside the CHARACTER's, never the reverse, so a GM
+ *     who requires "Warlock (Dread)" is not satisfied by a plain "Warlock".
+ *
+ * Class and Subclass only. Feature names stay on `sameName`, because the refund cascade
+ * reads them, and a looser match there would let one refund take more Feats with it.
+ *
+ * @param {string} required   the name the GM wrote
+ * @param {string} actual     the name on the character
+ * @returns {boolean}
+ */
+export function classNameMatches(required, actual) {
+  if (sameName(required, actual)) return true;
+  const want = String(required ?? '').trim().toLowerCase();
+  if (!want || actual === null || actual === undefined) return false;
+  return String(actual)
+    .split(/[()/]/)
+    .some(piece => piece.trim().toLowerCase() === want);
+}
+
 /** True when a requirement field was left blank by the GM. */
 function unset(v) {
   return v === null || v === undefined || v === '';
@@ -83,6 +112,12 @@ function unset(v) {
 /**
  * Evaluates every stated requirement on a feat and returns one descriptor per clause,
  * in display order. Clauses the GM left blank produce no descriptor.
+ *
+ * The order is the display convention, and both the player catalog and the GM's
+ * Requires line read it from here: Level · Resources · Traits · Features · Class ·
+ * Subclass · (expression default) · Investment · Narrative. The expression has no fixed
+ * place — see `expressionSlot` — so a GM who had to reach for it to say "Instinct 1 or
+ * Knowledge 1" still sees it among the Traits, ahead of the Investment chip.
  *
  * All clauses are AND-ed. Within `classes` / `subclasses` / `features` the listed
  * values are OR-ed (any-of) — which is what "requiring a given Class or Subclass"
@@ -96,6 +131,26 @@ export function checkRequirements(feat, snapshot) {
   const out = [];
   const reqs = normalizeRequirements(feat?.requirements);
 
+  // Free-text expression escape hatch. `branches` is the parse; `value` is the GM's
+  // raw text, kept as the fallback for a caller that has nothing better to show. Built
+  // first, PLACED later: `place(slot)` runs at the end of every section and drops it in
+  // after the structured clauses of the one kind it is entirely made of.
+  let expression = null;
+  let exprSlot = null;
+  if (reqs.expression?.trim()) {
+    const branches = parseExpression(reqs.expression, snapshot);
+    expression = {
+      kind: 'expression',
+      key: 'RDHF.requirement.expression',
+      data: { value: reqs.expression.trim(), branches },
+      met: evaluateExpression(reqs.expression, snapshot)
+    };
+    exprSlot = expressionSlot(branches);
+  }
+  const place = slot => {
+    if (expression && exprSlot === slot) out.push(expression);
+  };
+
   // Level: the feat's own Level is itself a hard requirement (whitepaper, Feats §2).
   const level = Number(feat?.level) || 1;
   out.push({
@@ -104,6 +159,7 @@ export function checkRequirements(feat, snapshot) {
     data: { value: level },
     met: (snapshot.level ?? 0) >= level
   });
+  place('level');
 
   // Resources — capacity, never the live value. See RESOURCE_REQS for why.
   for (const key of Object.keys(RESOURCE_REQS)) {
@@ -116,6 +172,7 @@ export function checkRequirements(feat, snapshot) {
       met: (snapshot.resources?.[key] ?? 0) >= Number(need)
     });
   }
+  place('resource');
 
   // Traits
   for (const trait of TRAITS) {
@@ -128,6 +185,7 @@ export function checkRequirements(feat, snapshot) {
       met: (snapshot.traits?.[trait] ?? 0) >= Number(need)
     });
   }
+  place('trait');
 
   // Other Feats or Features (any-of). An entry may be a feat UUID or a plain Feature
   // name, so both are tried.
@@ -146,18 +204,24 @@ export function checkRequirements(feat, snapshot) {
       met
     });
   }
+  place('feature');
 
-  // Class / Subclass (any-of, multiclass counts)
+  // Class / Subclass (any-of, multiclass counts). `classNameMatches`, not `sameName`: a
+  // player who renames their class "Warlock (Dread/Splendor)" is still a Warlock.
+
   if (reqs.classes.length) {
     out.push({
       kind: 'class',
       key: 'RDHF.requirement.class',
       data: { items: [...reqs.classes] },
       met: reqs.classes.some(
-        c => sameName(c, snapshot.className) || sameName(c, snapshot.multiclassName)
+        c =>
+          classNameMatches(c, snapshot.className) ||
+          classNameMatches(c, snapshot.multiclassName)
       )
     });
   }
+  place('class');
   if (reqs.subclasses.length) {
     out.push({
       kind: 'subclass',
@@ -165,10 +229,13 @@ export function checkRequirements(feat, snapshot) {
       data: { items: [...reqs.subclasses] },
       met: reqs.subclasses.some(
         s =>
-          sameName(s, snapshot.subclassName) || sameName(s, snapshot.multiclassSubclassName)
+          classNameMatches(s, snapshot.subclassName) ||
+          classNameMatches(s, snapshot.multiclassSubclassName)
       )
     });
   }
+  place('subclass');
+  place('default');
 
   // Investment in Category — ONE descriptor for the whole chain, not one per row.
   // With OR in play a single unmet row no longer means the requirement failed, so a
@@ -189,6 +256,7 @@ export function checkRequirements(feat, snapshot) {
       met: evaluateInvestment(investment, snapshot)
     });
   }
+  place('categoryInvestment');
 
   // Narrative requirements — stated, never evaluated. ONE descriptor per entry, so a
   // long list of them wraps as separate chips rather than one unreadable clause.
@@ -209,22 +277,48 @@ export function checkRequirements(feat, snapshot) {
     });
   }
 
-  // Free-text expression escape hatch. `branches` is the parse; `value` is the GM's
-  // raw text, kept as the fallback for a caller that has nothing better to show.
-  if (reqs.expression?.trim()) {
-    out.push({
-      kind: 'expression',
-      key: 'RDHF.requirement.expression',
-      data: {
-        value: reqs.expression.trim(),
-        branches: parseExpression(reqs.expression, snapshot)
-      },
-      met: evaluateExpression(reqs.expression, snapshot)
-    });
-  }
-
   return out;
 }
+
+/**
+ * Where an expression's chip goes in the requirement order. An expression made ENTIRELY
+ * of one kind of atom — every atom in every branch — takes that kind's slot, after the
+ * structured clauses of the same kind; anything else takes the default slot, just ahead
+ * of Investment, so Investment always closes the clauses the module checks.
+ *
+ * Read off the PARSED branches, so an atom `describeAtom` could not recognize (a typo,
+ * or a Trait this system does not have) is its own kind: one typo in an otherwise
+ * all-Trait expression sends it to the default slot rather than claiming to be about
+ * Traits. Atoms with no structured counterpart — domain, spellcasting, community,
+ * ancestry — map to `default` directly.
+ *
+ * @param {Array<Array<{key: string|null, raw: string}>>} branches  from parseExpression
+ * @returns {string}  a slot name `checkRequirements` places at
+ */
+export function expressionSlot(branches) {
+  const slots = new Set();
+  for (const branch of branches ?? []) {
+    for (const atom of branch) {
+      if (!atom.key) slots.add('unknown');
+      else slots.add(ATOM_SLOTS[splitAtom(atom.raw)?.prefix] ?? 'default');
+    }
+  }
+  if (slots.size !== 1) return 'default';
+  const [only] = slots;
+  return only === 'unknown' ? 'default' : only;
+}
+
+/** Atom prefix → the structured section its chip sits with. @see expressionSlot */
+const ATOM_SLOTS = {
+  levelAtLeast: 'level',
+  tierAtLeast: 'level',
+  resourceAtLeast: 'resource',
+  traitAtLeast: 'trait',
+  hasFeature: 'feature',
+  classIs: 'class',
+  subclassIs: 'subclass',
+  categoryAtLeast: 'categoryInvestment'
+};
 
 /**
  * Evaluates the Investment in Category chain: OR of AND groups, left to right, with
@@ -371,11 +465,14 @@ function evaluateAtom(atom, snapshot) {
     case 'levelAtLeast':
       return (snapshot.level ?? 0) >= Number(value);
     case 'classIs':
-      return sameName(value, snapshot.className) || sameName(value, snapshot.multiclassName);
+      return (
+        classNameMatches(value, snapshot.className) ||
+        classNameMatches(value, snapshot.multiclassName)
+      );
     case 'subclassIs':
       return (
-        sameName(value, snapshot.subclassName) ||
-        sameName(value, snapshot.multiclassSubclassName)
+        classNameMatches(value, snapshot.subclassName) ||
+        classNameMatches(value, snapshot.multiclassSubclassName)
       );
     case 'communityIs':
       return sameName(value, snapshot.communityName);

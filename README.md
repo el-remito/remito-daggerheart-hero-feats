@@ -52,10 +52,14 @@ Requirements can demand any combination of:
 - other **Feats or Features** the character must already have — search for one by name, or drag it
   onto the block. Each one becomes a named chip you can click to open it; the raw comma-separated
   list is still there under **Edit raw list** if you want to type a plain Feature name
-- a **Class or Subclass** (multiclass counts)
+- a **Class or Subclass** (multiclass counts). A character whose class or subclass has been renamed
+  with extra words in brackets or after a slash still qualifies: *Warlock (Dread/Splendor)* counts
+  as a Warlock, and *New Name (Original Name)* as Original Name
 
 There is also an optional advanced expression field combining atoms with `AND` / `OR`, for example
-`classIs:Rogue AND tierAtLeast:2`.
+`classIs:Rogue AND tierAtLeast:2`. An expression made of only one kind of requirement is shown
+with that kind, so *Instinct 1 or Knowledge 1* sits with the Traits; anything else is shown just
+before the Investment requirement.
 
 **Narrative requirements** are the exception to all of the above: conditions you state in words,
 for anything no rule can measure — "is a follower of the Deity of Storms", "is a Novice in at least
@@ -190,6 +194,10 @@ https://raw.githubusercontent.com/el-remito/remito-daggerheart-hero-feats/main/m
 Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.7.1).
 
 ## Changelog
+
+### v1.9.2
+- **Requirements always read in the same order.** A requirement written in the advanced expression field used to be shown last, after the Investment requirement, so a Feat requiring *Instinct 1 or Knowledge 1* read differently from one requiring *Strength 1*. An expression made of only one kind of requirement now sits with that kind, e.g. among the Traits, and any other expression sits just before Investment, which always closes the list. The same order shows in the catalog and on the registry's Requires line
+- **Renamed classes still qualify.** A Class or Subclass requirement used to need the character's class name to match exactly, so a player who renamed their class *Warlock (Dread/Splendor)* stopped qualifying for Warlock Feats. The name is now also read piece by piece, split at brackets and slashes: *Warlock (Dread/Splendor)* answers Warlock, Dread or Splendor, and *New Name (Original Name)* answers Original Name. A space does not split, so *Dread Warlock* does not count as a Warlock, and a requirement for *Warlock (Dread)* is still not met by a plain Warlock. This applies to `classIs:` and `subclassIs:` in expressions too
 
 ### v1.9.1
 - **The UPDATED chip says what changed.** Hovering it now shows the date the Feat changed and the note you wrote in *What changed?*. Every player sees it, owner or not. In the registry, a Feat you have changed but not yet saved says its note is still to come
