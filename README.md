@@ -195,6 +195,9 @@ Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.
 
 ## Changelog
 
+### v1.9.4
+- **Fixed: the Keep and Refund buttons were hard to read.** They showed light text on a gold background. They now use the same purple as the change notice they sit in: **Keep** filled, as the usual answer, and **Refund** outlined, turning red as you hover it
+
 ### v1.9.3
 - **Class and Subclass requirements come first.** Requirements now read Level, Class, Subclass, then resources, Traits, Feats or Features, any other expression, Investment and narrative requirements, so who a Feat is for is the first thing on the line
 

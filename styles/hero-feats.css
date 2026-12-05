@@ -2642,10 +2642,43 @@ details[open] > summary .rdhf-arrow {
     margin-top: 8px;
 }
 
-.rdhf-change-btn {
+/* v1.9.4: Keep / Refund wear the change block's own hue — Keep FILLED as the default
+   answer, Refund OUTLINED as the alternative, the fill-versus-outline split NEW and the
+   gold chips already use. They used to fall through to the system's gold button fill,
+   and `.rdhf button { color: inherit }` (0,2,1) out-specifies the system's dark button
+   text (`.dh-style button:where(…)`, 0,1,1), so the label came out beige on gold.
+   `button.` here is what restores the tie (0,2,1) that source order then wins; every
+   state, hover included, therefore has to be stated rather than inherited. */
+.rdhf button.rdhf-change-btn {
     flex: 0 0 auto;
     gap: 6px;
     padding: 0 12px;
+    border: 1px solid var(--rdhf-changed);
+    background: transparent;
+    color: var(--rdhf-changed);
+    font-weight: 600;
+}
+
+.rdhf button.rdhf-change-btn:hover {
+    background: color-mix(in srgb, var(--rdhf-changed) 16%, transparent);
+    color: var(--rdhf-changed);
+}
+
+.rdhf button.rdhf-change-btn--primary {
+    background: var(--rdhf-changed);
+    color: var(--rdhf-panel);
+}
+
+.rdhf button.rdhf-change-btn--primary:hover {
+    background: color-mix(in srgb, var(--rdhf-changed) 82%, var(--rdhf-ink));
+    color: var(--rdhf-panel);
+}
+
+/* Refund is still the destructive verb, so it keeps the module-wide danger hover. */
+.rdhf button.rdhf-change-btn.rdhf-danger:hover {
+    border-color: var(--rdhf-unmet);
+    background: color-mix(in srgb, var(--rdhf-unmet) 12%, transparent);
+    color: var(--rdhf-unmet);
 }
 
 /* Revealed is the opposite of withheld, so it reads in the module's "met" green rather

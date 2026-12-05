@@ -236,6 +236,13 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   justify-content: flex-start`. Same trap for the padding: core sets `padding: 0 0.5rem`, so a row
   that also carries a state border (`.rdhf-cur-row.is-uncurated`'s 3px left edge) must give the
   extra border width back as padding or the column of icons goes ragged.
+- **A module button with no background of its own is unreadable in a `dh-style` window.** The
+  system fills every button gold (`.dh-style button:where(…)`, specificity 0,1,1) and sets dark
+  text, but this module's `.rdhf button:not(.header-control) { color: inherit }` (0,2,1) wins the
+  text colour back, so the label comes out beige on gold. That shipped on Keep / Refund in v1.9.0
+  and was fixed in v1.9.4. A button that keeps the system's fill must restore the text colour; one
+  in the module's palette must state background, border and colour, hover included, at
+  `.rdhf button.<class>` so it ties 0,2,1 and wins on source order.
 - **Compendium UUIDs cannot resolve synchronously.** `fromUuidSync` is world-documents-only, which
   is why full descriptions load lazily on row expand.
 - **Roll data — the sibling modules' note is half wrong.** `DhpActor.getRollData()`
