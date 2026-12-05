@@ -114,8 +114,8 @@ function unset(v) {
  * in display order. Clauses the GM left blank produce no descriptor.
  *
  * The order is the display convention, and both the player catalog and the GM's
- * Requires line read it from here: Level · Resources · Traits · Features · Class ·
- * Subclass · (expression default) · Investment · Narrative. The expression has no fixed
+ * Requires line read it from here: Level · Class · Subclass · Resources · Traits ·
+ * Features · (expression default) · Investment · Narrative. The expression has no fixed
  * place — see `expressionSlot` — so a GM who had to reach for it to say "Instinct 1 or
  * Knowledge 1" still sees it among the Traits, ahead of the Investment chip.
  *
@@ -160,6 +160,35 @@ export function checkRequirements(feat, snapshot) {
     met: (snapshot.level ?? 0) >= level
   });
   place('level');
+
+  // Class / Subclass (any-of, multiclass counts). `classNameMatches`, not `sameName`: a
+  // player who renames their class "Warlock (Dread/Splendor)" is still a Warlock.
+  if (reqs.classes.length) {
+    out.push({
+      kind: 'class',
+      key: 'RDHF.requirement.class',
+      data: { items: [...reqs.classes] },
+      met: reqs.classes.some(
+        c =>
+          classNameMatches(c, snapshot.className) ||
+          classNameMatches(c, snapshot.multiclassName)
+      )
+    });
+  }
+  place('class');
+  if (reqs.subclasses.length) {
+    out.push({
+      kind: 'subclass',
+      key: 'RDHF.requirement.subclass',
+      data: { items: [...reqs.subclasses] },
+      met: reqs.subclasses.some(
+        s =>
+          classNameMatches(s, snapshot.subclassName) ||
+          classNameMatches(s, snapshot.multiclassSubclassName)
+      )
+    });
+  }
+  place('subclass');
 
   // Resources — capacity, never the live value. See RESOURCE_REQS for why.
   for (const key of Object.keys(RESOURCE_REQS)) {
@@ -206,35 +235,6 @@ export function checkRequirements(feat, snapshot) {
   }
   place('feature');
 
-  // Class / Subclass (any-of, multiclass counts). `classNameMatches`, not `sameName`: a
-  // player who renames their class "Warlock (Dread/Splendor)" is still a Warlock.
-
-  if (reqs.classes.length) {
-    out.push({
-      kind: 'class',
-      key: 'RDHF.requirement.class',
-      data: { items: [...reqs.classes] },
-      met: reqs.classes.some(
-        c =>
-          classNameMatches(c, snapshot.className) ||
-          classNameMatches(c, snapshot.multiclassName)
-      )
-    });
-  }
-  place('class');
-  if (reqs.subclasses.length) {
-    out.push({
-      kind: 'subclass',
-      key: 'RDHF.requirement.subclass',
-      data: { items: [...reqs.subclasses] },
-      met: reqs.subclasses.some(
-        s =>
-          classNameMatches(s, snapshot.subclassName) ||
-          classNameMatches(s, snapshot.multiclassSubclassName)
-      )
-    });
-  }
-  place('subclass');
   place('default');
 
   // Investment in Category — ONE descriptor for the whole chain, not one per row.

@@ -367,8 +367,9 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   `RESOURCE_REQS`, because `game.i18n.localize` would otherwise print the literal
   `RDHF.trait.foo` at the player.
 - **The requirement ORDER is a display convention, stated once in `checkRequirements`, and the
-  expression has no fixed place in it** (v1.9.2). Level · Resources · Traits · Features · Class ·
-  Subclass · *default* · Investment · Narrative; Investment closes the clauses the module checks.
+  expression has no fixed place in it** (v1.9.2). Level · Class · Subclass · Resources · Traits ·
+  Features · *default* · Investment · Narrative (Class and Subclass moved up beside Level in
+  v1.9.3, so who a Feat is for reads first); Investment closes the clauses the module checks.
   The expression used to be pushed last, after Investment, so a GM who reached for it only because
   the Trait fields cannot say OR ("Instinct 1 or Knowledge 1") got a row that read differently from
   every Feat beside it — reported as a Rule Automation bug, because the Feat happened to be exempt.
