@@ -1166,8 +1166,11 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   the Feat's text in front of you is what the row exists to prevent. Its wording is deliberately
   neutral ("A Feat changelog has affected Feats taken by…") and mentions no refund, so it is the
   same whichever refund routes are on. It carries the `rdhf` class to bring the module tokens into
-  scope, which also brings `.rdhf button { color: inherit }` — so both buttons are stated in full
-  at 0,3,1. **Look now** goes through
+  scope, which also brings two rules written for the full-bleed windows: `.rdhf button { color:
+  inherit }` — so both buttons are stated in full at 0,3,1 — and `.rdhf .window-content {
+  padding: 0 }`, which left the first build's text touching the window edge, so the dialog
+  restores its own padding at `.rdhf.rdhf-change-prompt .window-content`. Any future DialogV2
+  given the `rdhf` class owes both. **Look now** goes through
   `openCatalog(actor, { focus })`: `_focusOn` switches to My Feats, `render()` adds the uuids to
   `_openRows` AFTER `_captureOpenRows` (which rebuilds the set from the DOM and would drop them),
   and `_onRender` consumes `_focus` once and scrolls by hand, because `scrollIntoView` would park

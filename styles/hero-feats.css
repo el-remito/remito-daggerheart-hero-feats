@@ -2679,8 +2679,19 @@ details[open] > summary .rdhf-arrow {
    tokens are in scope — and so `.rdhf button { color: inherit }` reaches its buttons too,
    which is why both are stated in full at 0,3,1 (the v1.9.4 trap, see CLAUDE.md). The
    cards reuse .rdhf-feat-change, so they read as the block My Feats is about to show. */
+/* `.rdhf .window-content { padding: 0 }` exists for the full-bleed catalog and registry
+   panes; a dialog has no pane of its own, so it gets its breathing room back here. */
+.rdhf.rdhf-change-prompt .window-content {
+    padding: 14px 16px 16px;
+}
+
+.rdhf-change-prompt .dialog-content {
+    gap: 0;
+}
+
 .rdhf-change-prompt .rdhf-prompt-intro {
-    margin: 0 0 8px;
+    margin: 0 0 12px;
+    line-height: 1.4;
 }
 
 .rdhf-change-prompt .rdhf-prompt-list {
@@ -2689,7 +2700,7 @@ details[open] > summary .rdhf-arrow {
     padding: 0 4px 0 0;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     /* About three cards; past that the list scrolls and the buttons stay put. */
     max-height: 18rem;
     overflow-y: auto;
@@ -2697,13 +2708,14 @@ details[open] > summary .rdhf-arrow {
 
 .rdhf-change-prompt .rdhf-prompt-card {
     margin: 0;
+    padding: 10px 12px;
 }
 
 .rdhf-change-prompt .rdhf-prompt-head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 4px;
+    gap: 10px;
+    margin-bottom: 6px;
 }
 
 .rdhf-change-prompt .rdhf-feat-img {
@@ -2711,10 +2723,16 @@ details[open] > summary .rdhf-arrow {
     height: 28px;
 }
 
+/* The card already wears the purple edge; a second one on the note read as a double line. */
 .rdhf-change-prompt .rdhf-prompt-note {
-    padding-left: 8px;
-    border-left: 2px solid var(--rdhf-changed);
+    margin-top: 6px;
     font-style: italic;
+    line-height: 1.4;
+}
+
+.rdhf-change-prompt .form-footer {
+    margin-top: 16px;
+    gap: 10px;
 }
 
 /* Gold BUTTON = the action to take. Gold CHIPS keep their meaning (neutral / NEW); a
