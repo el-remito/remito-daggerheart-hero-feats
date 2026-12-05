@@ -1164,7 +1164,7 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   `updateNote` from the registry), built from the catalog's own `.rdhf-feat-change` classes so it
   reads as the block My Feats is about to show, and **no Keep or Refund in it** — answering without
   the Feat's text in front of you is what the row exists to prevent. Its wording is deliberately
-  neutral ("A Feat changelog has affected Feats taken by…") and mentions no refund, so it is the
+  neutral ("A Feat Changelog has affected Feats taken by…") and mentions no refund, so it is the
   same whichever refund routes are on. It carries the `rdhf` class to bring the module tokens into
   scope, which also brings two rules written for the full-bleed windows: `.rdhf button { color:
   inherit }` — so both buttons are stated in full at 0,3,1 — and `.rdhf .window-content {
