@@ -1074,6 +1074,17 @@
                     <i class="fa-solid fa-rotate-left"></i> {{localize "RDHF.recency.reset"}}
                 </button>
 
+                {{!-- A NOTIFICATION (v1.10.0), stored under its own key and kept out of
+                      Player refunds: Keep exists whether or not a refund route is on. --}}
+                <h4 class="rdhf-rail-heading">{{localize "RDHF.changePrompt.name"}}</h4>
+                <div class="rdhf-recency-rule">
+                    <label class="rdhf-checkline">
+                        <input type="checkbox" data-field="changePromptEnabled" {{#if changePrompt}}checked{{/if}}>
+                        <span>{{localize "RDHF.changePrompt.enabled"}}</span>
+                    </label>
+                    <p class="rdhf-hint">{{localize "RDHF.changePrompt.hint"}}</p>
+                </div>
+
                 {{!-- A PERMISSION, stored under its own key: it sits beside the recency
                       chips because both answer for a Feat's life after publication, not
                       because they are the same kind of thing. Both routes ship off. --}}

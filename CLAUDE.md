@@ -60,6 +60,7 @@ scripts/
     feat-catalog.mjs        player + GM catalog (one instance per actor, tracked in openCatalogs)
     feat-registry-config.mjs  GM registry (7 tabs), registered via registerMenu
   badge/badge.mjs           renderActorSheetV2 injection next to Level
+  badge/change-prompt.mjs   renderActorSheetV2 (first render only): the owner's change prompt
 ```
 
 Import direction is one-way: `apps/` → `data/` → `logic/` → `constants.mjs`. `requirement-text.mjs`,
@@ -184,6 +185,12 @@ World setting `refunds` (v1.9.0) is `{ recent: { enabled, days }, changed: { ena
 defensive-reader contract `recency` and `automation` keep. **Its own key, for the reason `recency`
 is not folded into `automation`:** it is a PERMISSION, the chips are decoration, and the Automation
 tab that edits all three is only the surface. No migration: the default is off.
+
+World setting `changePrompt` (v1.10.0) is a Boolean, `true` by default, edited only on the
+Automation tab's **Changed Feats** section as a working copy saved by Save (`#changePrompt`, in
+`#snapshot` so the close prompt sees it). **Its own key, not a field of `refunds`:** that is a
+PERMISSION and this is a NOTIFICATION, and Keep exists whether or not any refund route is on. It
+has no Reset button — a single checkbox is its own reset.
 
 Actor flag `actor.flags['remito-daggerheart-hero-feats'].state`:
 
@@ -1131,13 +1138,30 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   registry app is deliberately NOT re-rendered there — it holds an unsaved working copy and the GM
   may be mid-edit; its next render re-reads the now-empty caches anyway.
 - Change-notice and refund scope decisions worth not re-litigating (v1.9.0, issue #1): **no toast
-  and no chat** — the glow, the tab count and the row are persistent, and a toast was judged spam;
+  and no chat** — the glow, the tab count and the row are persistent, and a toast was judged spam
+  (**amended in v1.10.0**, see the change-prompt note below — what stays rejected is a BROADCAST);
   **no GM "pending decisions" view** — the GM sees the same glow on any sheet they open; **no diff of
   what changed** — the registry keeps no previous values, and the GM's note covers the change that
   matters most to an owner (text or actions), which no diff of registry fields could see; **Re-sync
   does not stamp UPDATED**, because a re-sync is not by itself a change; **the cascade never follows
   Investment chains or expression atoms**; **a player can never refund a GM grant**; and **Keep is
   not logged**, being the default outcome with nothing to follow up.
+- **The owner's change prompt (v1.10.0) deliberately reverses half of "no toast".** The passive
+  signals were not getting answers, and an open decision stalls play, so `badge/change-prompt.mjs`
+  asks — but only the person who must answer, only as they sit down at their sheet. Its rules,
+  each a decision: **non-GM owners only** (a GM owns everything and opens player sheets all the
+  time); **`options.isFirstRender` only**, which core sets on every OPEN, since a closed window
+  renders from scratch, and on no per-part re-render; **no prompt for a change landing while the
+  sheet is open** (the badge repaints); a **5-minute in-memory cooldown per character, started only
+  by Later or a dismissal** — Look now sets none, because closing the catalog unanswered is exactly
+  what the next open should ask about, and a reload is a new session; an `asking` set so two sheets
+  of one character never stack two dialogs; and the wording follows `refunds.changed.enabled`, so
+  the dialog never offers a Refund the row does not have. **Look now** goes through
+  `openCatalog(actor, { focus })`: `_focusOn` switches to My Feats, `render()` adds the uuids to
+  `_openRows` AFTER `_captureOpenRows` (which rebuilds the set from the DOM and would drop them),
+  and `_onRender` consumes `_focus` once and scrolls by hand, because `scrollIntoView` would park
+  the row under the sticky tab strip. It lives in `badge/`, not `apps/`, beside the other sheet
+  injection, and reaches the catalog by dynamic import exactly as `badge.mjs` does.
 
 ## Agent skills
 

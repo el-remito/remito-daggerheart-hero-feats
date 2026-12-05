@@ -38,7 +38,9 @@ import {
   getRecency,
   setRecency,
   getRefunds,
-  setRefunds
+  setRefunds,
+  getChangePrompt,
+  setChangePrompt
 } from '../settings.mjs';
 import {
   loadAllSourceFeatures,
@@ -139,6 +141,7 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
   #automation = null; // working copy of the Rule Automation setting
   #recency = null; // working copy of the NEW / UPDATED chip windows
   #refunds = null; // working copy of the player self-refund permissions
+  #changePrompt = null; // working copy of the owner's change prompt switch
   #dragDrop = null;
   #openFeats = new Set();
   /**
@@ -317,6 +320,7 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
     this.#automation ??= foundry.utils.deepClone(getAutomation());
     this.#recency ??= foundry.utils.deepClone(getRecency());
     this.#refunds ??= foundry.utils.deepClone(getRefunds());
+    this.#changePrompt ??= getChangePrompt();
     this.#baseline ??= foundry.utils.deepClone(this.#snapshot());
 
     // Absorb rows that merely restate the rule, so a GM who applied this curve by hand
@@ -495,6 +499,7 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
       // precomputed boolean, because Handlebars has no `eq` here.
       recencyRows: ['new', 'updated'].map(chip => this.#recencyRow(chip, publishedTotal)),
       refunds: this.#refunds,
+      changePrompt: this.#changePrompt,
       sources: (this.#config.sources ?? []).map(s => {
         const label = game.packs.get(s.packId)?.metadata?.label ?? s.packId;
         return {
@@ -1669,6 +1674,12 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
     if (field === 'automationLevel') {
       const level = String(Math.floor(Number(input.dataset.level) || 1));
       this.#automation.investmentByLevel.table[level] = Math.max(0, Math.floor(Number(value) || 0));
+      return;
+    }
+
+    // The owner's change prompt, app-level: one boolean, no feat.
+    if (field === 'changePromptEnabled') {
+      this.#changePrompt = value === true;
       return;
     }
 
@@ -2878,7 +2889,8 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
       formula: this.#formula,
       automation: this.#automation,
       recency: this.#recency,
-      refunds: this.#refunds
+      refunds: this.#refunds,
+      changePrompt: this.#changePrompt
     };
   }
 
@@ -2957,6 +2969,7 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
     await setAutomation(this.#automation);
     await setRecency(this.#recency);
     await setRefunds(this.#refunds);
+    await setChangePrompt(this.#changePrompt);
     invalidatePackCache();
     this.#baseline = foundry.utils.deepClone(this.#snapshot());
     ui.notifications?.info(game.i18n.localize('RDHF.notify.saved'));

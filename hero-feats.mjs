@@ -11,6 +11,7 @@ import { registerSettings, registerRegistryMenu } from './scripts/settings.mjs';
 import { FeatRegistryConfig } from './scripts/apps/feat-registry-config.mjs';
 import { FeatCatalog, openCatalog, registerCatalogHooks } from './scripts/apps/feat-catalog.mjs';
 import { injectBadge, repaintBadges } from './scripts/badge/badge.mjs';
+import { promptOnOpen } from './scripts/badge/change-prompt.mjs';
 import { grantFeat, revokeFeat, getPointPool, buildActorSnapshot } from './scripts/data/actor-state.mjs';
 import { listFeats, pruneOrphans, invalidatePackCache } from './scripts/data/registry.mjs';
 import { runMigrations } from './scripts/data/migrations.mjs';
@@ -40,6 +41,9 @@ Hooks.once('ready', async () => {
   // renderActorSheet never fires in v14 — renderActorSheetV2 is the live hook, and it
   // hands over the sheet application whose `document` is the actor.
   Hooks.on('renderActorSheetV2', injectBadge);
+  // The owner's change prompt (v1.10.0). Same hook, but it acts only on a FIRST render —
+  // see change-prompt.mjs for who is asked, and when not.
+  Hooks.on('renderActorSheetV2', promptOnOpen);
 
   // Re-render open sheets when our own flags or the character's level move.
   Hooks.on('updateActor', (actor, changes) => {

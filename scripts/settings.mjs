@@ -172,6 +172,17 @@ export function registerSettings() {
     type: Object,
     default: foundry.utils.deepClone(DEFAULT_REFUNDS)
   });
+
+  // The owner's change prompt (v1.10.0): asks a player, as they open their sheet, to
+  // answer a changed Feat. Its own key, not a corner of REFUNDS: that is a PERMISSION and
+  // this is a NOTIFICATION, and Keep exists whether or not any refund route is on. On by
+  // default, edited only on the Automation tab.
+  game.settings.register(MODULE_ID, SETTINGS.CHANGE_PROMPT, {
+    scope: 'world',
+    config: false,
+    type: Boolean,
+    default: true
+  });
 }
 
 /**
@@ -244,6 +255,15 @@ export function getRefunds() {
 
 export async function setRefunds(refunds) {
   return game.settings.set(MODULE_ID, SETTINGS.REFUNDS, normalizeRefunds(refunds));
+}
+
+/** Whether owners are asked about a changed Feat as they open their sheet. */
+export function getChangePrompt() {
+  return game.settings.get(MODULE_ID, SETTINGS.CHANGE_PROMPT) !== false;
+}
+
+export async function setChangePrompt(enabled) {
+  return game.settings.set(MODULE_ID, SETTINGS.CHANGE_PROMPT, enabled === true);
 }
 
 /**

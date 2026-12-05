@@ -70,15 +70,17 @@ export const openCatalogs = new Map();
  * @param {Actor} actor
  * @returns {FeatCatalog|null}
  */
-export function openCatalog(actor) {
+export function openCatalog(actor, { focus = null } = {}) {
   if (actor?.type !== ACTOR_TYPES.PC) return null;
   const existing = openCatalogs.get(actor.id);
   if (existing) {
+    if (focus?.length) existing._focusOn(focus);
     existing.render(true);
     existing.bringToFront?.();
     return existing;
   }
   const app = new FeatCatalog(actor);
+  if (focus?.length) app._focusOn(focus);
   return app.render(true);
 }
 
@@ -100,6 +102,20 @@ export class FeatCatalog extends HandlebarsApplicationMixin(ApplicationV2) {
     // 'available' | 'acquired'. Switching tabs is a pure DOM toggle in _applyFilters,
     // never a re-render, so the filter rail keeps its state and the search box its focus.
     this._tab = 'available';
+    // Uuids to land on at the next render — the change prompt's "Look now" (v1.10.0).
+    // Consumed once: render() opens their rows, _onRender scrolls to the first.
+    this._focus = null;
+  }
+
+  /**
+   * Lands the next render on My Feats with these rows expanded. Rows are opened in
+   * render() AFTER _captureOpenRows, which rebuilds the set from the DOM and would
+   * otherwise drop them again; the rows already open stay open.
+   * @param {string[]} uuids
+   */
+  _focusOn(uuids) {
+    this._tab = 'acquired';
+    this._focus = [...uuids];
   }
 
   static DEFAULT_OPTIONS = {
@@ -147,6 +163,7 @@ export class FeatCatalog extends HandlebarsApplicationMixin(ApplicationV2) {
     openCatalogs.set(this.actor.id, this);
     this._captureOpenRows();
     this._captureRails();
+    for (const uuid of this._focus ?? []) this._openRows.add(uuid);
     return super.render(options);
   }
 
@@ -395,6 +412,24 @@ export class FeatCatalog extends HandlebarsApplicationMixin(ApplicationV2) {
     }
 
     this._applyFilters();
+
+    // "Look now": the first focused row in the order My Feats draws them, after the
+    // filter pass so a hidden section has been shown. Cleared before anything else can
+    // render, so an unrelated re-render never yanks the scroll back.
+    if (this._focus?.length) {
+      const wanted = new Set(this._focus);
+      this._focus = null;
+      const row = [...el.querySelectorAll(`.${PREFIX}-section[data-section="acquired"] .${PREFIX}-feat[data-uuid]`)]
+        .find(r => wanted.has(r.dataset.uuid));
+      // Scrolled by hand rather than scrollIntoView: the tab strip is sticky inside the
+      // pane, and `block: 'start'` would park the row underneath it.
+      const pane = el.querySelector(`.${PREFIX}-list-pane`);
+      if (row && pane) {
+        const strip = el.querySelector(`.${PREFIX}-tabs--catalog`)?.offsetHeight ?? 0;
+        const top = row.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+        pane.scrollTop += top - strip - 8;
+      }
+    }
   }
 
   /**

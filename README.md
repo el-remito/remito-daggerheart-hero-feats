@@ -122,7 +122,9 @@ every character who already owns it is asked, on their sheet and in **My Feats**
 it. A change to the Feature's own text or actions is invisible to the module, so after a Re-sync use
 **Mark as UPDATED** in the Feat's expanded row to ask them too. When you Save, a short **What
 changed?** dialog lists the Feats you are marking and lets you leave each one a note for its owners.
-Leave it blank to say nothing.
+Leave it blank to say nothing. Owners are also asked about it as they open their character's sheet;
+**Changed Feats** on the Automation tab turns that question off if you would rather rely on the
+badge alone.
 
 **Player refunds.** On the Automation tab, **Player refunds** lets players hand a Feat back without
 you: within a number of days of taking it, and/or after you have changed it, until they press
@@ -172,9 +174,10 @@ while a Feat you own has changed since you took it. Click it for the catalog: fi
 browse on the right, click a row to read the full text, and press **+** to acquire. Acquiring costs
 1 Feat Point. Unless your GM allows refunds, it cannot be undone without them.
 
-When your GM changes a Feat you own, **My Feats** lights up and counts how many are waiting. Open
-the row to see when it changed and your GM's note, then press **Keep**, or **Refund** if your GM
-allows it. **Newly added Feats** and **Recently updated Feats** in the filter rail show what has
+When your GM changes a Feat you own, **My Feats** lights up and counts how many are waiting, and
+opening your sheet asks whether to look now or later. **Look now** takes you straight to those Feats
+on **My Feats**, already opened; **Later** leaves you be for 5 minutes. Open the row to see when it
+changed and your GM's note, then press **Keep**, or **Refund** if your GM allows it. **Newly added Feats** and **Recently updated Feats** in the filter rail show what has
 arrived or changed lately.
 
 The **My Feats** tab lists only what this character already has, so a long catalog never buries it.
@@ -195,7 +198,9 @@ Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.
 
 ## Changelog
 
-### v1.9.4
+### v1.10.0
+- **Owners are asked about a changed Feat as they open their sheet.** When a Feat a character owns has changed and is waiting for **Keep** (or **Refund**), opening that character's sheet now shows a short dialog naming the Feats. **Look now** opens the catalog on **My Feats** with those Feats already expanded and scrolled into view; **Later** leaves the player alone for 5 minutes. Only players are asked, never the GM, and only when the sheet is opened, not while it stays open. The badge, the tab count and the row work exactly as before
+- **A switch for it.** *Ask owners when they open their sheet*, in a new **Changed Feats** section on the Automation tab, on by default. Turn it off to rely on the purple badge alone
 - **Fixed: the Keep and Refund buttons were hard to read.** They showed light text on a gold background. They now use the same purple as the change notice they sit in: **Keep** filled, as the usual answer, and **Refund** outlined, turning red as you hover it
 
 ### v1.9.3

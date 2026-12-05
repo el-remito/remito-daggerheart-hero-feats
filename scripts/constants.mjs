@@ -24,7 +24,8 @@ export const SETTINGS = {
   INVEST_LAYOUT: 'investmentsLayout',
   EXCLUDED_ACTORS: 'excludedActors',
   RECENCY: 'recency',
-  REFUNDS: 'refunds'
+  REFUNDS: 'refunds',
+  CHANGE_PROMPT: 'changePrompt'
 };
 
 /** How the My Investments tab lays its Categories out. Per user, never shared. */
