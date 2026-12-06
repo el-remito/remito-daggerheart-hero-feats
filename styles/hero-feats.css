@@ -2959,6 +2959,13 @@ details[open] > summary .rdhf-arrow {
 
 .rdhf-review-dialog .dialog-content {
     gap: 0.5rem;
+    /* The body scrolls, never the window. A DialogV2 grows with its content and its frame
+       does not scroll, so on a world with many Categories the window outgrew the viewport
+       and its top (intro, Include) sat off-screen with no way to reach it. Capped to the
+       viewport less the header and the footer buttons, which stay pinned below. */
+    max-height: calc(100vh - 9rem);
+    overflow-y: auto;
+    padding-right: 0.25rem;
 }
 
 .rdhf-review-dialog fieldset {
@@ -3030,6 +3037,9 @@ details[open] > summary .rdhf-arrow {
 
 .rdhf-review-dialog .rdhf-review-levels {
     display: flex;
+    /* Core's fieldset rule stacks its children; From and To belong on one line. */
+    flex-direction: row;
+    align-items: center;
     gap: 1rem;
 }
 

@@ -218,6 +218,9 @@ Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.
 
 ## Changelog
 
+### v1.11.1
+- **Fixed: the Export for review window could run off the screen.** On a world with many Categories the window grew taller than the screen, hiding its top with no way to scroll to it. Its contents now scroll inside the window, and the Export and Cancel buttons stay in view. The Level fields also sit side by side
+
 ### v1.11.0
 - **Export for review.** A new button in the registry's footer writes a read-only file for a design review: every Feat with its name and rules text as plain text, its labels, dates and visibility, resolved prerequisites and the Feats that depend on it, and the Investment requirement players actually face. The file also explains how each requirement is evaluated in your world and lists data problems the module can detect. A dialog lets you choose which Feats go in (hidden, Secret and unpublished Feats, Categories, Types, Levels), shows how many your choice keeps, and takes an optional note for the reviewer. Import does not accept these files; **Export** is still the backup
 
