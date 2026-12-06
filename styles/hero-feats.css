@@ -2957,15 +2957,35 @@ details[open] > summary .rdhf-arrow {
    stays in charge, and only the layout below is added.
    ========================================================================== */
 
+/* The body scrolls, never the window. Core caps every .application at
+   calc(100vh - 1.5 * hotbar) and clips .window-content with overflow: hidden — which still
+   SCROLLS when something inside takes focus. DialogV2 focuses its default button, at the
+   bottom, so a dialog taller than the cap was scrolled down and its top (intro, Include)
+   clipped out of reach. v1.11.1 capped the body to the viewport, but that cap was looser
+   than core's, so the form still overflowed by a few rows and the same scroll happened.
+   Now the WINDOW's cap drives it: the form shrinks to the window (min-height: 0 down the
+   chain), the body takes what is left and scrolls, and the footer keeps its size. Nothing
+   overflows .window-content, so there is nothing for the focus to scroll. */
+.rdhf-review-dialog .dialog-form {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
 .rdhf-review-dialog .dialog-content {
     gap: 0.5rem;
-    /* The body scrolls, never the window. A DialogV2 grows with its content and its frame
-       does not scroll, so on a world with many Categories the window outgrew the viewport
-       and its top (intro, Include) sat off-screen with no way to reach it. Capped to the
-       viewport less the header and the footer buttons, which stay pinned below. */
-    max-height: calc(100vh - 9rem);
+    flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     padding-right: 0.25rem;
+}
+
+/* A flex column that scrolls must not squash its rows to fit instead. */
+.rdhf-review-dialog .dialog-content > * {
+    flex-shrink: 0;
+}
+
+.rdhf-review-dialog .form-footer {
+    flex: none;
 }
 
 .rdhf-review-dialog fieldset {

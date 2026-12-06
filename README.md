@@ -218,6 +218,9 @@ Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.
 
 ## Changelog
 
+### v1.11.2
+- **Fixed: the top of the Export for review window was still cut off.** The first fix scrolled the window's contents but left them a little too tall, so the window still opened scrolled down past its intro and the Include options. The contents now fit the window exactly and scroll from the top
+
 ### v1.11.1
 - **Fixed: the Export for review window could run off the screen.** On a world with many Categories the window grew taller than the screen, hiding its top with no way to scroll to it. Its contents now scroll inside the window, and the Export and Cancel buttons stay in view. The Level fields also sit side by side
 
