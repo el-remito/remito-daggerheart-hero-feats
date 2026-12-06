@@ -297,6 +297,18 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   read a form field replaces that, and the result becomes the button's *action string*. Where the
   outcome matters, use `DialogV2.wait` with one button per outcome and let each callback return its
   own value; that is what `_onGrantAnyway` does for free-versus-charged grants.
+- **A tall `DialogV2` opens scrolled past its own top, and a viewport cap does not fix it.** Core
+  caps every `.application` at `max-height: calc(100vh - 1.5 * var(--hotbar-height))`
+  (`public/css/foundry2.css`), and `.application .window-content` is `overflow: hidden` — which
+  clips without a scrollbar but still SCROLLS when a descendant takes focus. DialogV2 focuses its
+  default button, at the bottom, so a dialog taller than the cap is scrolled down on open and its
+  top is unreachable. Capping the body to the viewport (v1.11.1, `calc(100vh - 9rem)`) was looser
+  than core's cap, left the form overflowing by a few rows and hit the same scroll. What works
+  (v1.11.2, the review dialog): let the window's cap drive the layout — `.dialog-form` and
+  `.dialog-content` both `flex: 1 1 auto; min-height: 0`, the content `overflow-y: auto`, its rows
+  `flex-shrink: 0` so they scroll rather than squash, and `.form-footer { flex: none }`. Nothing
+  then overflows `.window-content`, so focus has nothing to scroll. Any dialog with an open-ended
+  list owes the same rules.
 
 ## Patterns worth preserving
 
@@ -993,7 +1005,9 @@ reading one JSON file with no Foundry at hand.
   marked `[GM secret: …]`: the file is a GM's.
 - **The dialog does not wear the `rdhf` class**, so it owes none of the two undo rules the change
   prompt carries; its CSS is scoped to `.rdhf-review-dialog`. DialogV2 runs `content` through
-  `cleanHTML`, whose allow-list has no `placeholder` on `<textarea>` — hence the hint line.
+  `cleanHTML`, whose allow-list has no `placeholder` on `<textarea>` — hence the hint line. Its body
+  scrolls inside the window by the flex rules in the DialogV2 fact under *Verified Daggerheart /
+  Foundry v14 facts*, never by a viewport `max-height` — that shipped in v1.11.1 and clipped the top.
 
 ## Known scope simplifications
 
