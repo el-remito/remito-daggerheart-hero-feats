@@ -634,6 +634,8 @@ export function buildSchemaNotes({ rule = null, formula = '' } = {}) {
       'On a Category: the Category is a bucket with no level ladder. The curve derives nothing for its Feats and the GM statistics raise no coverage or Level-ceiling warnings for it. General is always untracked. Authored investment rows on its Feats are still evaluated.',
     publication:
       'filedAt > 0 means published; 0 means never published and invisible to players. curatedAt is when the Feat was announced (drives the NEW chip). updatedAt is its last mechanically relevant change after publication — Level or requirements, or a manual mark (drives UPDATED); updateNote is the GM\'s note to owners about that change. All are Unix milliseconds; dates gives them as ISO 8601 UTC, null for never.',
+    taxonomyDescription:
+      'The top-level categories array mirrors the stored setting, and its entries carry a description key. Nothing edits or reads it, so it is always empty: ignore it. Types have no such key.',
     visibility:
       'visibility.state is the strictest withhold: unpublished > hidden > withheld (a hidden Category or Type not in reveal mode) > secret (every hidden entry on it is in reveal mode) > visible. Characters who own a Feat always keep seeing it.',
     investmentCurve: {
@@ -658,9 +660,12 @@ export function buildSchemaNotes({ rule = null, formula = '' } = {}) {
 
 /**
  * How Feats work at the table, for a reader who has never seen the module — plus the
- * world's own taxonomy, whose descriptions are often the GM's clearest statement of what
- * a Category is for. Generic prose only: the world's content enters through the taxonomy
- * entries and nowhere else.
+ * world's own taxonomy: each entry's label and flags. Generic prose only: the world's
+ * content enters through the taxonomy entries and nowhere else.
+ *
+ * No `description`. A Category stores that key (seeded and written blank since v1.1.0),
+ * but nothing edits it and nothing reads it, so it is blank in every world; carrying it
+ * here told the reviewer to look for design intent that cannot exist.
  *
  * @param {{categories: Array<object>, types: Array<object>, labels: object}} args
  * @returns {object}
@@ -670,7 +675,6 @@ export function buildContext({ categories = [], types = [], labels = { categorie
   const entry = (e, label) => ({
     id: e.id,
     label,
-    description: String(e.description ?? ''),
     hidden: e.hidden === true,
     reveal: e.hidden === true && e.reveal === true
   });

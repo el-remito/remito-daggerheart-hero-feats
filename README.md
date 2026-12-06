@@ -218,6 +218,9 @@ Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.
 
 ## Changelog
 
+### v1.11.3
+- **Export for review no longer lists Category descriptions.** Categories have never had an editable description, so the field was always empty. The review file now leaves it out of its taxonomy and tells the reviewer to ignore the empty key in the raw Category list
+
 ### v1.11.2
 - **Fixed: the top of the Export for review window was still cut off.** The first fix scrolled the window's contents but left them a little too tall, so the window still opened scrolled down past its intro and the Include options. The contents now fit the window exactly and scroll from the top
 

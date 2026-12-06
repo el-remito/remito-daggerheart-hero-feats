@@ -105,8 +105,12 @@ World setting `registry`:
 }
 ```
 
-World settings `categories` / `types` are `[{ id, label, icon, description, hidden, reveal }]`, and a
-Category may also carry `untracked` (below). A `label`
+World settings `categories` / `types` are `[{ id, label, icon, hidden, reveal }]`, and a
+Category may also carry `untracked` (below) and `description`. **`description` is dormant**: it is
+seeded and written blank (General, Add Category) and has been since v1.1.0, but no control edits it
+and nothing reads it, so it is blank in every world. Types never carried it. The review export
+leaves it out of `context.taxonomy` and tells the reviewer to ignore it in the raw `categories`
+array (v1.11.3), after the first build advertised it as the GM's statement of design intent. A `label`
 starting with `RDHF.` is an i18n key (the seeded entries); anything else is literal GM text. Editing
 a seeded label in the Taxonomy tab converts it to literal text — that is intended.
 
