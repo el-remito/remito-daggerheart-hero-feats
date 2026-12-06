@@ -79,6 +79,9 @@ import { formatDay } from './date-text.mjs';
 import { byLevelThenName, matchesFilters, blankFilterState } from '../logic/filters.mjs';
 import { recencyWindow, resolveRecency } from '../logic/recency.mjs';
 import { buildCurationQueue, nextInQueue } from '../logic/curation.mjs';
+import { REVIEW_FORMAT, buildReviewPayload, selectionRecords } from '../logic/review.mjs';
+import { gatherReviewFeats } from '../data/review-export.mjs';
+import { askReviewSelection } from './review-export-dialog.mjs';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -238,6 +241,7 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
       resetRecency: FeatRegistryConfig._onResetRecency,
       resetRefunds: FeatRegistryConfig._onResetRefunds,
       exportRegistry: FeatRegistryConfig._onExport,
+      exportReview: FeatRegistryConfig._onExportReview,
       importRegistry: FeatRegistryConfig._onImport,
       pruneOrphans: FeatRegistryConfig._onPrune,
       clearRegFilters: FeatRegistryConfig._onClearRegFilters,
@@ -2662,11 +2666,77 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
       types: this.#types,
       pointFormula: this.#formula
     };
+    this.#download(payload, `${MODULE_ID}-registry.json`);
+  }
+
+  /**
+   * Export for review: a self-contained, READ-ONLY file for a design review — every Feat's
+   * name and rules text, resolved references, the investment chain players actually face,
+   * how each field is evaluated, and a validation report. See logic/review.mjs.
+   *
+   * A second button rather than more fields on Export, because Export is the backup that
+   * Import restores: this file may leave Feats out (the GM chooses in the dialog), and
+   * Import refuses it by its `format`. Built from the WORKING copies — registry, taxonomy,
+   * curve and formula — exactly as Export is, so what the GM sees is what gets reviewed;
+   * the dialog says so when there are unsaved changes.
+   */
+  static async _onExportReview(event) {
+    event.preventDefault();
+    const { feats, refNames } = await gatherReviewFeats(this.#config);
+    if (!feats.length) {
+      ui.notifications?.warn(game.i18n.localize('RDHF.notify.reviewEmpty'));
+      return;
+    }
+
+    const records = selectionRecords(feats, { categories: this.#categories, types: this.#types });
+    const option = entry => ({ id: entry.id, label: taxonomyLabel(entry), hidden: entry.hidden === true });
+    const choice = await askReviewSelection({
+      records,
+      categories: this.#categories.map(option),
+      types: this.#types.map(option),
+      dirty: this.#isDirty()
+    });
+    if (!choice) return;
+
+    const labelsOf = entries => Object.fromEntries(entries.map(e => [e.id, taxonomyLabel(e)]));
+    const exportedAt = Date.now();
+    const payload = buildReviewPayload({
+      moduleId: MODULE_ID,
+      moduleVersion: game.modules.get(MODULE_ID)?.version ?? '0.0.0',
+      exportedAt,
+      reviewerNote: choice.note,
+      registry: this.#config,
+      feats,
+      refNames,
+      categories: this.#categories,
+      types: this.#types,
+      labels: { categories: labelsOf(this.#categories), types: labelsOf(this.#types) },
+      // The working curve joined to the working taxonomy — the rule every other figure in
+      // this window reads, so schemaNotes and every derived row state the curve on screen.
+      rule: this.#rule,
+      formula: this.#formula,
+      selection: choice.selection
+    });
+
+    const at = new Date(exportedAt);
+    const pad = n => String(n).padStart(2, '0');
+    const day = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+    this.#download(payload, `${MODULE_ID}-review-${day}${payload.selection.partial ? '-partial' : ''}.json`);
+    ui.notifications?.info(
+      game.i18n.format('RDHF.notify.reviewExported', {
+        count: payload.selection.exported,
+        issues: payload.validation.length
+      })
+    );
+  }
+
+  /** Hands a JSON payload to the browser as a file download. */
+  #download(payload, filename) {
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${MODULE_ID}-registry.json`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -2684,6 +2754,13 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
         data = JSON.parse(await file.text());
       } catch (_) {
         ui.notifications?.error(game.i18n.localize('RDHF.notify.importInvalid'));
+        return;
+      }
+      // A review export carries a registry too, but it may leave Feats out and its entries
+      // carry derived fields; restoring one would replace the world's registry with part
+      // of it. Only the backup Export round-trips.
+      if (data?.format === REVIEW_FORMAT) {
+        ui.notifications?.error(game.i18n.localize('RDHF.notify.importReview'));
         return;
       }
       if (!data?.registry?.feats || typeof data.registry.feats !== 'object') {

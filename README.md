@@ -167,6 +167,26 @@ nothing is stored, and the figures reflect edits you have not saved yet. It cost
 you are not looking at it, and **Show the Statistics tab** in the module settings removes it
 entirely if you would rather not have it.
 
+### Export for review
+
+**Export for review**, in the registry's footer beside Export and Import, writes one JSON file
+that holds everything needed to review your Feats without Foundry. It's meant for a design review,
+whether you send it to a co-designer or to an AI assistant. For each Feat it gives the name and
+rules text as plain text, its Category and Type labels, its dates, whether players can see it and
+why, what its prerequisites point at, which Feats build on it, and the Investment requirement
+players actually face, including the one Default Investment by Level adds. The top of the file
+explains how every requirement is evaluated, using your world's own curve and point formula,
+explains how Feats work at the table, and lists the data problems the module can detect. Examples
+are placeholder text, expression atoms that are never checked, and prerequisites that point at
+nothing.
+
+Before anything is written, a dialog lets you choose what to send: hidden, Secret and unpublished
+Feats (each can be left out), Categories, Types and a Level range. A live count shows how many
+Feats your choice keeps. You can also add a note for the reviewer. A Feat left out because it is
+withheld appears in other Feats' references only as an ID, never by name. The file uses what is
+on screen, unsaved edits included. Import does not accept it, because it may leave Feats out; use
+**Export** for backups.
+
 ## For players
 
 A badge appears next to your Level. It glows gold while you have Feat Points to spend, and purple
@@ -197,6 +217,9 @@ https://raw.githubusercontent.com/el-remito/remito-daggerheart-hero-feats/main/m
 Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.7.1).
 
 ## Changelog
+
+### v1.11.0
+- **Export for review.** A new button in the registry's footer writes a read-only file for a design review: every Feat with its name and rules text as plain text, its labels, dates and visibility, resolved prerequisites and the Feats that depend on it, and the Investment requirement players actually face. The file also explains how each requirement is evaluated in your world and lists data problems the module can detect. A dialog lets you choose which Feats go in (hidden, Secret and unpublished Feats, Categories, Types, Levels), shows how many your choice keeps, and takes an optional note for the reviewer. Import does not accept these files; **Export** is still the backup
 
 ### v1.10.0
 - **Owners are asked about a changed Feat as they open their sheet.** When a Feat a character owns has changed and is waiting for **Keep** (or **Refund**), opening that character's sheet now shows a short dialog with a card for each one: its icon and name, the date it changed and your note about it, if you wrote one. **Look now** opens the catalog on **My Feats** with those Feats already expanded and scrolled into view; **Ask me later** leaves the player alone for 5 minutes. Only players are asked, never the GM, and only when the sheet is opened, not while it stays open. The badge, the tab count and the row work exactly as before

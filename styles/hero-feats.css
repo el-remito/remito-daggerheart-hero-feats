@@ -2950,3 +2950,100 @@ details[open] > summary .rdhf-arrow {
     align-items: center;
     gap: 6px;
 }
+
+/* ==========================================================================
+   Export for review — dialog
+   Deliberately NOT under .rdhf (see review-export-dialog.mjs): core's dialog styling
+   stays in charge, and only the layout below is added.
+   ========================================================================== */
+
+.rdhf-review-dialog .dialog-content {
+    gap: 0.5rem;
+}
+
+.rdhf-review-dialog fieldset {
+    margin: 0;
+}
+
+.rdhf-review-dialog legend {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.rdhf-review-dialog .rdhf-review-intro,
+.rdhf-review-dialog .rdhf-review-warning,
+.rdhf-review-dialog .rdhf-review-count {
+    margin: 0;
+}
+
+.rdhf-review-dialog .rdhf-review-warning {
+    color: var(--color-level-warning, #ee9b3a);
+}
+
+.rdhf-review-dialog .rdhf-review-count {
+    font-weight: bold;
+    text-align: center;
+}
+
+.rdhf-review-dialog .rdhf-review-set {
+    display: inline-flex;
+    gap: 0.25rem;
+}
+
+.rdhf-review-dialog .rdhf-review-set button {
+    font-size: var(--font-size-11, 11px);
+    --button-size: 1.5em;
+    padding: 0 0.4rem;
+}
+
+.rdhf-review-dialog .rdhf-review-include {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.rdhf-review-dialog .rdhf-review-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.15rem 0.75rem;
+    max-height: 8.5rem;
+    overflow-y: auto;
+}
+
+.rdhf-review-dialog .rdhf-review-option {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.rdhf-review-dialog .rdhf-review-option span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rdhf-review-dialog .rdhf-review-hidden {
+    opacity: 0.7;
+}
+
+.rdhf-review-dialog .rdhf-review-levels {
+    display: flex;
+    gap: 1rem;
+}
+
+.rdhf-review-dialog .rdhf-review-levels label {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.rdhf-review-dialog .rdhf-review-levels input {
+    width: 4rem;
+}
+
+.rdhf-review-dialog textarea {
+    width: 100%;
+    resize: vertical;
+}

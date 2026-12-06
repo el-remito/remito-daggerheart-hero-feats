@@ -43,6 +43,7 @@ scripts/
     resync.mjs              pushing an edited source Feature back to the copies characters own
     analytics.mjs           the ONLY actor read for statistics; gathers the acquisition ledger
     migrations.mjs          one-way world data migrations, run once each by the GM on ready
+    review-export.mjs       reads every Feat's item (name, description) for the review export
   logic/                    PURE — plain values in, plain values out
     requirements.mjs        structured checks + the AND/OR expression grammar
     points.mjs              total / spent / remaining
@@ -53,20 +54,23 @@ scripts/
     automation.mjs          Rule Automation: the derived-requirement rules
     recency.mjs             how long a Feat wears its NEW / UPDATED chip
     ownership.mjs           the owner's end: pending changes, the refund rule, planRefund's cascade
+    plain-text.mjs          a description's HTML and enrichers as readable plain text
+    review.mjs              the review export: selection, entries, validation, schemaNotes, context
   apps/
     requirement-text.mjs    the ONLY place a requirement descriptor becomes display text
     recency-text.mjs        the ONLY place a recency rule becomes a chip tooltip
     date-text.mjs           the ONLY place a timestamp becomes a date (formatDay)
     feat-catalog.mjs        player + GM catalog (one instance per actor, tracked in openCatalogs)
     feat-registry-config.mjs  GM registry (7 tabs), registered via registerMenu
+    review-export-dialog.mjs  the Export for review dialog: selection + live count
   badge/badge.mjs           renderActorSheetV2 injection next to Level
   badge/change-prompt.mjs   renderActorSheetV2 (first render only): the owner's change prompt
 ```
 
 Import direction is one-way: `apps/` → `data/` → `logic/` → `constants.mjs`. `requirement-text.mjs`,
-`recency-text.mjs` and `date-text.mjs` are the three modules inside `apps/` that another app imports;
-all are leaves (they reach only `logic/`, or nothing), so the direction still holds and there is no
-cycle.
+`recency-text.mjs`, `date-text.mjs` and `review-export-dialog.mjs` are the four modules inside `apps/`
+that another app imports; all are leaves (they reach only `logic/`, or nothing), so the direction
+still holds and there is no cycle.
 
 ## Data shapes
 
@@ -932,6 +936,64 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   character whose only history is refunds is gathered (so their rows reach the list) but filtered out
   of the character table, which still lists owners only; `excludedCount` therefore counts excluded
   ROWS rather than subtracting list lengths.
+
+## The review export (v1.11.0)
+
+**Export for review** is a SECOND button beside Export / Import, not more fields on Export. Export
+is the backup that Import restores wholesale (`#config = data.registry`), and a review file may
+leave Feats out, so a review file read back would replace the world's registry with part of it.
+The review file carries `format: "review"` (`REVIEW_FORMAT`) and `formatVersion: 2`, and
+`_onImport` refuses it by that marker. `version` keeps its meaning — the module version — in both
+files. Its audience is a reviewer, usually an agent judging Feats against a design guideline,
+reading one JSON file with no Foundry at hand.
+
+- **Pure, then Foundry, then dialog.** `logic/review.mjs` builds the whole payload from plain
+  records (`buildReviewPayload`) and is what the node smoke test exercises. `data/review-export.mjs`
+  reads the items: pack index entries already carry `system.description` (`loadPackFeatures` asks
+  for it), so only standalone Features and link targets are resolved one by one. The dialog
+  returns a selection and decides nothing about the file.
+- **Every field the registry stores is carried with its meaning unchanged**, spread from the
+  NORMALIZED feat; everything else is an addition — `name`, `descriptionText`, `missingItem`,
+  `registered`, `categoryLabel`, `typeLabels`, `dates`, `visibility`, `requirements.featuresResolved`,
+  `requirements.effectiveInvestment`, `requirements.investmentSource`, `requiredBy`. **Deliberately
+  absent**: the raw description HTML and the Feature's Foundry build (`system`, actions, resources,
+  effects, GM notes) — the review judges the Feat as written, not its implementation. That was the
+  GM's call; do not add them back without asking.
+- **"Every Feat" includes untouched pack Features** (no registry entry; `registered: false`, a blank
+  entry), because a review that silently skipped uncurated Features would miss work in progress.
+- **Withheld Feats are the GM's choice, per withhold.** Three Include boxes — `hidden` (the flag),
+  `taxonomy` (a hidden Category or Type, reveal mode included) and `unpublished` — and a Feat is
+  exported only if EVERY withhold it carries is ticked. A Feat kept out by an Include box appears in
+  other Feats' `featuresResolved` / `requiredBy` as `{ uuid, withheld: true }`, never by name, and
+  hidden taxonomy entries drop out of the taxonomy lists with it. A Feat kept out only by the
+  Category / Type / Level filters is referenced IN FULL: chunks stay linked to each other.
+  Both reverse lookups run over the full registry, never the chunk.
+- **`schemaNotes` and `context` are English prose stated in `logic/review.mjs`, not i18n** — their
+  reader is an agent and the field names they explain are English. **If you change
+  `logic/requirements.mjs` or `logic/automation.mjs` (or `visibility.mjs`'s precedence), update the
+  prose there in the same edit** — `ATOM_NOTES` in particular must name every atom in `ATOMS`; the
+  smoke test fails on one without a note.
+- **The curve in `schemaNotes` is a PARAMETER and never the seeded default.** The app passes `#rule`
+  (the working curve joined to the working taxonomy), the same object every `derived` row is built
+  from, so the file cannot state one curve and apply another. `review.mjs` must never import
+  `DEFAULT_INVESTMENT_BY_LEVEL`; the smoke test greps for it. A GM had already retuned their world's
+  curve when this shipped, which is how the risk was found.
+- **Validation reports, never changes**, as `{ uuid, name, issue, code }` with `validationCounts`
+  beside it. Several requested checks were narrowed because they would have misfired:
+  `traitAtLeast:Instinct:1` is NOT flagged (the trait is lowercased before lookup), while a
+  case-mismatched atom PREFIX is (`unknownAtom` — it passes silently); `updatedAt` / `curatedAt` of
+  0 are not flagged (that is every Feat never changed); a missing `join` is flagged only on rows
+  after the first, read off the STORED rows because normalizing fills it in; and a plain-name
+  `features` entry is never "unresolved", since it usually names a class Feature only a character
+  can answer.
+- **`logic/plain-text.mjs` is a tag-level reading, not a parse** — the trade `stripHtml` already
+  makes, and what keeps it node-testable. Daggerheart's `[[/dr]]` / `[[/fr]]` are matched before
+  core inline rolls, or they would read as a roll with the formula "dr …". `@Lookup[@name]`, the
+  SRD's way of writing a Feature's own name, becomes that name. GM secret sections are kept and
+  marked `[GM secret: …]`: the file is a GM's.
+- **The dialog does not wear the `rdhf` class**, so it owes none of the two undo rules the change
+  prompt carries; its CSS is scoped to `.rdhf-review-dialog`. DialogV2 runs `content` through
+  `cleanHTML`, whose allow-list has no `placeholder` on `<textarea>` — hence the hint line.
 
 ## Known scope simplifications
 
