@@ -43,7 +43,10 @@
                        placeholder="{{localize 'RDHF.catalog.searchPlaceholder'}}">
             </label>
 
-            {{!-- Directly under the search rather than in the rail footer: the footer
+            {{!-- Painted by paintFeatCount on every filter pass, never by Handlebars. --}}
+            <p class="rdhf-result-summary"></p>
+
+            {{!-- Up here with the search rather than in the rail footer: the footer
                   sits below every filter section, which in a rail this long is off
                   screen at exactly the moment the button is wanted. One control, moved
                   — not a second one added. --}}
@@ -122,12 +125,6 @@
                 </details>
             {{/if}}
 
-            <footer class="rdhf-rail-footer">
-                <span class="rdhf-result-summary">
-                    <strong class="rdhf-result-count">0</strong>
-                    {{localize "RDHF.catalog.shown"}}
-                </span>
-            </footer>
         </aside>
 
         <section class="rdhf-list-pane">

@@ -1107,16 +1107,6 @@ details[open] > summary .rdhf-arrow {
     }
 }
 
-/* The settings-menu entry point. */
-.rdhf-open-registry {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    width: 100%;
-    margin-top: 4px;
-}
-
 /* ── Round 3: catalog tabs, split registry pane, visibility chips ──────────── */
 
 /* The catalog's own tab strip sits inside the scrolling list pane, so it has to be
@@ -1150,6 +1140,17 @@ details[open] > summary .rdhf-arrow {
 .rdhf-clear-filters {
     justify-content: center;
     width: 100%;
+}
+
+/* How many rows the filters leave. It sits with the filters, at reading size: in the rail
+   footer it was the smallest text in the window, below everything that changes it. */
+.rdhf-result-summary {
+    margin: 0;
+    font-size: var(--font-size-14, 0.875rem);
+}
+
+.rdhf-result-summary strong {
+    color: var(--rdhf-gold);
 }
 
 /* The registry's unpublished badge is a warning and reads red; a plain count is not. */

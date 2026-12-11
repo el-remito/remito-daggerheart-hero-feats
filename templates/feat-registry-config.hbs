@@ -139,6 +139,9 @@
                                placeholder="{{localize 'RDHF.registry.searchPlaceholder'}}">
                     </label>
 
+                    {{!-- Painted by paintFeatCount on every filter pass, never by Handlebars. --}}
+                    <p class="rdhf-result-summary"></p>
+
                     {{!-- Mirrors the catalog rail, which is the whole point of this rail:
                           same control, same place. Prune and Re-sync all stay in the
                           footer — neither is a filter. --}}
@@ -220,10 +223,6 @@
                     </section>
 
                     <footer class="rdhf-rail-footer">
-                        <span class="rdhf-result-summary">
-                            <strong class="rdhf-reg-count">{{featCount}}</strong>
-                            {{localize "RDHF.catalog.shown"}}
-                        </span>
                         <button type="button" class="rdhf-text-btn" data-action="pruneOrphans">
                             <i class="fa-solid fa-broom"></i> {{localize "RDHF.registry.prune"}}
                         </button>

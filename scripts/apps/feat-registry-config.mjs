@@ -73,6 +73,7 @@ import {
   untrackedCategoryIds,
   withUntrackedCategories
 } from '../logic/automation.mjs';
+import { paintFeatCount } from './count-text.mjs';
 import { describeRequirements, localizeCheck } from './requirement-text.mjs';
 import { chipTooltip, windowLine } from './recency-text.mjs';
 import { formatDay } from './date-text.mjs';
@@ -283,6 +284,18 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
    * long list.
    */
   render(options) {
+    // Every way in — the sidebar button, Foundry's settings sheet, the API — builds a new
+    // instance, and core swaps a same-id window's element out from under the old one
+    // without closing it. That threw the GM's unsaved work away and never reached the
+    // close() prompt, so a second instance hands over to the one already open instead.
+    const open = foundry.applications.instances.get(this.id);
+    if (open && open !== this && open.rendered) {
+      return open.maximize().then(() => {
+        open.bringToFront();
+        return open;
+      });
+    }
+
     this._captureOpen();
     const scroller = this.element?.querySelector(`.${PREFIX}-reg-scroll`);
     if (scroller) this._scrollTop = scroller.scrollTop;
@@ -521,7 +534,6 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
       // The FULL list, not the published half: an unpublished standalone Feat still has
       // to be listable here so it can be unregistered.
       standaloneFeats: views.filter(f => f.standalone),
-      featCount: feats.length,
       // Distinguishes "nothing published yet" from "no Feats registered at all". Without
       // it a GM holding a 200-Feat pack was told to go and register one.
       hasAnyFeats: views.length > 0,
@@ -1650,8 +1662,7 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
 
     const empty = el.querySelector(`.${PREFIX}-reg-empty`);
     if (empty) empty.hidden = visible > 0;
-    const count = el.querySelector(`.${PREFIX}-reg-count`);
-    if (count) count.textContent = String(visible);
+    paintFeatCount(el, visible);
   }
 
   /** Routes one edited control into the right slot of the working copy. */

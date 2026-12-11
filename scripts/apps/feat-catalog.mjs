@@ -58,6 +58,7 @@ import {
 } from '../logic/ownership.mjs';
 import { chipTooltip, windowLine } from './recency-text.mjs';
 import { formatDay } from './date-text.mjs';
+import { paintFeatCount } from './count-text.mjs';
 import { localizeCheck } from './requirement-text.mjs';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -474,8 +475,7 @@ export class FeatCatalog extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const empty of el.querySelectorAll('[data-empty]')) {
       empty.hidden = summary || visible > 0 || empty.dataset.empty !== this._tab;
     }
-    const count = el.querySelector(`.${PREFIX}-result-count`);
-    if (count) count.textContent = String(visible);
+    paintFeatCount(el, visible);
   }
 
   /** Rebuilds the minimal view a filter needs, straight off the row's data attributes. */
@@ -821,6 +821,8 @@ export function registerCatalogHooks() {
     // nothing a player can see, and a broad re-render would cost them scroll position
     // and open rows for it.
     if (setting.key === `${MODULE_ID}.${SETTINGS.EXCLUDED_ACTORS}`) return;
+    // Nor does the GM's sidebar button, for the same reason.
+    if (setting.key === `${MODULE_ID}.${SETTINGS.SIDEBAR_BUTTON}`) return;
     if (setting.key?.startsWith(`${MODULE_ID}.`)) {
       for (const app of openCatalogs.values()) app.render();
     }

@@ -9,7 +9,8 @@ spend them from a filterable catalog reached by a badge next to Level on their s
 
 ## For the GM
 
-Open **Feat Registry** from the module settings (or the button under Game Settings):
+Open **Feat Registry** from the module settings. To reach it in one click, turn on *Configure Feats
+in the sidebar* there, which adds a button to the sidebar's Settings section:
 
 | Tab | What it does |
 |---|---|
@@ -217,6 +218,12 @@ https://raw.githubusercontent.com/el-remito/remito-daggerheart-hero-feats/main/m
 Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.7.1).
 
 ## Changelog
+
+### v1.11.4
+- **Shorter requirement badges.** A requirement listing several things of one kind names the kind once: *Has Feat A or Has Feat B or Has Feat C* now reads *Has Feat A, Feat B, or Feat C*. This covers advanced expressions, with OR or AND, and the ordinary Feature, Class, Subclass and Investment lists
+- **Configure Feats in the sidebar.** A new module setting, off by default, adds a **Configure Feats** button to the Settings section of the sidebar, so a GM can open the Feat Registry in one click. The old button under Game Settings had stopped appearing in Foundry v14, and this replaces it
+- **The Feat count is easier to see.** *24 feats shown* now sits above **Clear filters**, in the catalog and on the registry's Feats tab, instead of in small print at the bottom
+- **Fixed: opening the Feat Registry while it was already open discarded unsaved work.** The open window was silently replaced by a fresh one. It is now brought to the front instead
 
 ### v1.11.3
 - **Export for review no longer lists Category descriptions.** Categories have never had an editable description, so the field was always empty. The review file now leaves it out of its taxonomy and tells the reviewer to ignore the empty key in the raw Category list

@@ -7,7 +7,7 @@
  */
 
 import { MODULE_ID, PREFIX, TEMPLATES, ACTOR_TYPES, SETTINGS } from './scripts/constants.mjs';
-import { registerSettings, registerRegistryMenu } from './scripts/settings.mjs';
+import { registerSettings, registerRegistryMenu, getSidebarButton } from './scripts/settings.mjs';
 import { FeatRegistryConfig } from './scripts/apps/feat-registry-config.mjs';
 import { FeatCatalog, openCatalog, registerCatalogHooks } from './scripts/apps/feat-catalog.mjs';
 import { injectBadge, repaintBadges } from './scripts/badge/badge.mjs';
@@ -90,19 +90,21 @@ Hooks.once('ready', async () => {
   console.log(`${MODULE_ID} | Ready.`);
 });
 
-/** A second way into the registry, next to Foundry's own settings entries. */
+/**
+ * A second way into the registry, in the sidebar's Settings section. Off unless the GM
+ * turns it on. The tab's element is rebuilt on every render, so the button is too.
+ */
 Hooks.on('renderSettings', (app, html) => {
-  if (!game.user.isGM) return;
-  const root = html instanceof HTMLElement ? html : html?.[0];
-  const section = root?.querySelector('#settings-game');
+  if (!game.user.isGM || !getSidebarButton()) return;
+  const section = html.querySelector('section.settings');
   if (!section || section.querySelector(`.${PREFIX}-open-registry`)) return;
 
   const button = document.createElement('button');
   button.type = 'button';
   button.classList.add(`${PREFIX}-open-registry`);
-  button.innerHTML = `<i class="fa-solid fa-award"></i> ${game.i18n.localize('RDHF.registry.title')}`;
+  button.innerHTML = `<i class="fa-solid fa-award" inert></i> ${game.i18n.localize('RDHF.settings.menu.label')}`;
   button.addEventListener('click', () => new FeatRegistryConfig().render(true));
-  section.appendChild(button);
+  section.append(button);
 });
 
 export { FeatCatalog, FeatRegistryConfig, ACTOR_TYPES };

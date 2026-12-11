@@ -33,7 +33,7 @@ URLs point at raw GitHub `main`, so **the push is the release**.
 ## Architecture
 
 ```
-hero-feats.mjs              entry: settings, hooks, module API, renderSettings button
+hero-feats.mjs              entry: settings, hooks, module API, the sidebar's Configure Feats button
 scripts/
   constants.mjs             MODULE_ID, FLAGS, SETTINGS, TEMPLATES, TRAITS, RESOURCE_REQS, LEVEL_ANCHOR
   settings.mjs              registration + typed accessors (the ONLY place game.settings is touched)
@@ -60,6 +60,7 @@ scripts/
     requirement-text.mjs    the ONLY place a requirement descriptor becomes display text
     recency-text.mjs        the ONLY place a recency rule becomes a chip tooltip
     date-text.mjs           the ONLY place a timestamp becomes a date (formatDay)
+    count-text.mjs          the ONLY place the rail's "24 feats shown" line is written
     feat-catalog.mjs        player + GM catalog (one instance per actor, tracked in openCatalogs)
     feat-registry-config.mjs  GM registry (7 tabs), registered via registerMenu
     review-export-dialog.mjs  the Export for review dialog: selection + live count
@@ -68,7 +69,7 @@ scripts/
 ```
 
 Import direction is one-way: `apps/` → `data/` → `logic/` → `constants.mjs`. `requirement-text.mjs`,
-`recency-text.mjs`, `date-text.mjs` and `review-export-dialog.mjs` are the four modules inside `apps/`
+`recency-text.mjs`, `date-text.mjs`, `count-text.mjs` and `review-export-dialog.mjs` are the five modules inside `apps/`
 that another app imports; all are leaves (they reach only `logic/`, or nothing), so the direction
 still holds and there is no cycle.
 
@@ -283,6 +284,12 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   the fact itself, and `TRAITS.includes` rejects both `null` and `undefined` without a guard. The
   `sys.class?.subclass?.system?.spellcastingTrait` fallback is a trait id STRING where the getter
   returns an OBJECT, and that asymmetry is what made the truthiness test look sound.
+- **`#settings-game` does not exist in v14.** The sidebar's Settings tab is `section.settings`
+  (`templates/sidebar/tabs/settings.hbs`). The module's button hung off the old id and silently
+  never appeared until v1.11.4.
+- **The first write of a setting fires `createSetting`, not `updateSetting`.** A reaction that must
+  not miss it belongs in the setting's `onChange`, which core calls for both — as `SIDEBAR_BUTTON`
+  does, since re-rendering `ui.settings` needs no import from `apps/`.
 - **The level anchor** is `.character-header-sheet .name-row .level-div h3.label`
   (`templates/sheets/actors/character/header.hbs:12-38`). Under LIMITED permission the header part
   is not rendered at all — a missing anchor is normal, not an error.
@@ -374,6 +381,16 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   themselves `{ key, data }` descriptors, so `localizeCheck` recurses one level into
   them and terminates because an atom carries no branches of its own. All three joins
   live in `apps/requirement-text.mjs`.
+- **Lists share one style, and a kind's prefix is stated once** (v1.11.4). `joinList` is the only
+  joiner: "A or B", "A, B, or C", and "A or B, or Domain: Blade" (the comma on a pair) when either
+  side is itself a list. Every list goes through it — the any-of fields, the Investment chain and
+  the expression — so a requirement reads the same whichever control it was typed into. In an
+  expression, atoms under ONE connector are gathered by kind and share their prefix if their key is
+  in `SHARED_PREFIX`; Traits, resources, Level and Tier have no prefix and only take the commas,
+  because "Agility, Instinct, or Knowledge 1" leaves open what the 1 applies to. Single-atom OR
+  branches pool; a multi-atom branch keeps its own prefix ("Has A and B, or Has C"), which is what
+  shows the precedence. A clause repeated across branches is deliberately NOT factored out: one
+  that always applies belongs in the structured fields. A new prefixed atom joins `SHARED_PREFIX`.
 - **A `soft` descriptor is STATED and never evaluated, and it carries `met: true`.** That is the
   whole of narrative requirements (v1.7.0): free GM prose for anything no rule can measure. `met`
   being true is what makes `isEligible` need **no special case at all** — a soft clause can never
@@ -446,8 +463,8 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   `listFeats` does for players, so the derived clause is part of the scan. Passed a Curation editor
   the `querySelector` misses and the call is a no-op, which is why it sits in the shared loop
   unguarded.
-- **One setting, one editor.** `SETTINGS.SHOW_STATS` is the only `config: true` setting in the
-  module. `POINT_FORMULA` was one too until v1.4.1, which put the same world value behind two
+- **One setting, one editor.** `SETTINGS.SHOW_STATS` and `SETTINGS.SIDEBAR_BUTTON` are the only
+  `config: true` settings in the module. `POINT_FORMULA` was one too until v1.4.1, which put the same world value behind two
   surfaces with different rules — Foundry's sheet wrote on submit, the registry's Points tab is a
   working copy needing Save — so a GM had no way to tell which was authoritative. It is now
   `config: false` and the Points tab owns it, which is also the only surface that can show the
@@ -482,6 +499,11 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
 - **Working copy, save on Save.** The registry app clones the setting into `#config`, mutates it on
   every `input`, and writes only in `_onSave`. Open `<details>` state is captured before
   `super.render()` and restored by uuid, never by index.
+- **There is only ever ONE registry window, and `render()` enforces it** (v1.11.4). Every way in
+  builds a `new FeatRegistryConfig()`, core's settings sheet included, and core's `_insertElement`
+  swaps a same-id window's element out from under the old instance WITHOUT closing it: the working
+  copy was lost and `close()`'s prompt never ran. A second instance's `render()` therefore brings
+  the open one to the front and returns it.
 - **Closing is destructive, so it asks.** `close()` compares a stable-JSON snapshot of the four
   working copies against `#baseline` and offers Save / Discard / Keep editing through `DialogV2.wait`
   — three outcomes, so `confirm()` could not express it, and `rejectClose: false` makes a dismissed

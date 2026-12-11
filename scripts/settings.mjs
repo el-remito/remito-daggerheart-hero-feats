@@ -98,7 +98,7 @@ export function registerSettings() {
     default: DEFAULT_POINT_FORMULA
   });
 
-  // The one setting a GM can still tweak without opening the registry app: whether the
+  // One of two settings a GM can tweak without opening the registry app: whether the
   // registry shows its Statistics tab. World-scoped, so only a GM can
   // reach it in the first place. Nothing is computed while this is off — the tab is
   // what triggers the actor scan.
@@ -109,6 +109,20 @@ export function registerSettings() {
     config: true,
     type: Boolean,
     default: true
+  });
+
+  // A Configure Feats button in the sidebar's Settings section (v1.11.4). World, not
+  // client, because Foundry lists a client setting for everyone and this would mean
+  // nothing to a player. onChange rather than the updateSetting hook: the first write of
+  // a setting CREATES its document, which that hook never hears about.
+  game.settings.register(MODULE_ID, SETTINGS.SIDEBAR_BUTTON, {
+    name: 'RDHF.settings.sidebarButton.name',
+    hint: 'RDHF.settings.sidebarButton.hint',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => ui.settings?.render()
   });
 
   // How My Investments lays out. client, so every player keeps their own; config: false
@@ -335,6 +349,11 @@ export function getExcludedActors() {
 /** @param {Set<string>|string[]} ids */
 export async function setExcludedActors(ids) {
   return game.settings.set(MODULE_ID, SETTINGS.EXCLUDED_ACTORS, [...ids]);
+}
+
+/** Whether a GM's sidebar carries a Configure Feats button. */
+export function getSidebarButton() {
+  return game.settings.get(MODULE_ID, SETTINGS.SIDEBAR_BUTTON) === true;
 }
 
 /** Whether the registry offers its Statistics tab. */

@@ -25,7 +25,8 @@ export const SETTINGS = {
   EXCLUDED_ACTORS: 'excludedActors',
   RECENCY: 'recency',
   REFUNDS: 'refunds',
-  CHANGE_PROMPT: 'changePrompt'
+  CHANGE_PROMPT: 'changePrompt',
+  SIDEBAR_BUTTON: 'sidebarButton'
 };
 
 /** How the My Investments tab lays its Categories out. Per user, never shared. */
