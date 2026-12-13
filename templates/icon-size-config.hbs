@@ -1,0 +1,113 @@
+{{!--
+  The Display dialog (v1.12.0). Rendered once per window: every edit afterwards is
+  repainted in place by IconSizeConfig (#syncControls / #paint), and the preview rows
+  are built in JS by #buildPreview, because Shuffle swaps them without a render.
+
+  Each section carries data-section; the window reads which one an edit came from to
+  decide what the pinned preview shows.
+--}}
+<div class="rdhf-size-body">
+    <section class="rdhf-size-preview">
+        <header class="rdhf-size-preview-head">
+            {{#if isGM}}
+                <span class="rdhf-size-preview-label">{{localize "RDHF.iconSize.previewMine"}}</span>
+            {{else}}
+                <span>{{localize "RDHF.iconSize.preview"}}</span>
+            {{/if}}
+            <button type="button" data-action="shuffle" data-tooltip="{{localize 'RDHF.iconSize.shuffleTooltip'}}">
+                <i class="fa-solid fa-dice" inert></i> {{localize "RDHF.iconSize.shuffle"}}
+            </button>
+        </header>
+        {{!-- .rdhf brings the module's tokens into scope for the sample rows only: the
+              window itself keeps core's dialog styling and owes none of the rules the
+              full-bleed windows carry. --}}
+        <div class="rdhf rdhf-size-preview-rows"></div>
+    </section>
+
+    <div class="rdhf-size-sections">
+        <fieldset class="rdhf-size-section" data-section="mine">
+            <legend>{{localize "RDHF.iconSize.mine"}}</legend>
+            <p class="hint">{{localize "RDHF.iconSize.mineHint"}}</p>
+            <div class="rdhf-size-modes">
+                {{#each mine.modes}}
+                    <label class="rdhf-size-mode">
+                        <input type="radio" name="mine.mode" value="{{this.value}}" {{#if this.checked}}checked{{/if}}>
+                        <span {{#if this.isFollow}}data-follow-label{{/if}}>{{this.label}}</span>
+                    </label>
+                {{/each}}
+            </div>
+            <div class="rdhf-size-percent">
+                <span class="rdhf-size-percent-label">{{localize "RDHF.iconSize.percent"}}</span>
+                {{!-- The slider has no name: it is a second handle on the number field, which
+                      is what the window reads. The two are kept in step on every input. --}}
+                <input type="range" data-percent-slider aria-label="{{localize 'RDHF.iconSize.percent'}}"
+                       value="{{mine.percent}}" min="{{percentMin}}" max="{{percentMax}}" step="{{percentStep}}"
+                       {{#if mine.percentDisabled}}disabled{{/if}}>
+                <label class="rdhf-size-percent-field">
+                    <input type="number" name="mine.percent" value="{{mine.percent}}"
+                           aria-label="{{localize 'RDHF.iconSize.percent'}}"
+                           min="{{percentMin}}" max="{{percentMax}}" step="{{percentStep}}"
+                           {{#if mine.percentDisabled}}disabled{{/if}}>
+                    %
+                </label>
+                <span class="rdhf-size-px" data-px></span>
+            </div>
+            <label class="rdhf-size-compact">
+                <input type="checkbox" name="mine.compact" {{#if mine.compact}}checked{{/if}}
+                       {{#if mine.compactDisabled}}disabled{{/if}}>
+                <span>{{localize "RDHF.iconSize.compact"}}</span>
+            </label>
+            <p class="hint">{{localize "RDHF.iconSize.compactHint"}}</p>
+        </fieldset>
+
+        {{#if isGM}}
+            <fieldset class="rdhf-size-section" data-section="table">
+                <legend>{{localize "RDHF.iconSize.table"}}</legend>
+                <p class="hint">{{localize "RDHF.iconSize.tableHint"}}</p>
+                <div class="rdhf-size-modes">
+                    {{#each table.modes}}
+                        <label class="rdhf-size-mode">
+                            <input type="radio" name="table.mode" value="{{this.value}}" {{#if this.checked}}checked{{/if}}>
+                            <span>{{this.label}}</span>
+                        </label>
+                    {{/each}}
+                </div>
+                <div class="rdhf-size-percent">
+                    <span class="rdhf-size-percent-label">{{localize "RDHF.iconSize.percent"}}</span>
+                    {{!-- The slider has no name: it is a second handle on the number field, which
+                          is what the window reads. The two are kept in step on every input. --}}
+                    <input type="range" data-percent-slider aria-label="{{localize 'RDHF.iconSize.percent'}}"
+                           value="{{table.percent}}" min="{{percentMin}}" max="{{percentMax}}" step="{{percentStep}}"
+                           {{#if table.percentDisabled}}disabled{{/if}}>
+                    <label class="rdhf-size-percent-field">
+                        <input type="number" name="table.percent" value="{{table.percent}}"
+                               aria-label="{{localize 'RDHF.iconSize.percent'}}"
+                               min="{{percentMin}}" max="{{percentMax}}" step="{{percentStep}}"
+                               {{#if table.percentDisabled}}disabled{{/if}}>
+                        %
+                    </label>
+                    <span class="rdhf-size-px" data-px></span>
+                </div>
+                <label class="rdhf-size-compact">
+                    <input type="checkbox" name="table.compact" {{#if table.compact}}checked{{/if}}>
+                    <span>{{localize "RDHF.iconSize.compact"}}</span>
+                </label>
+                <div class="rdhf-size-push">
+                    <button type="button" data-action="push">
+                        <i class="fa-solid fa-users" inert></i> {{localize "RDHF.iconSize.push"}}
+                    </button>
+                    <p class="hint">{{localize "RDHF.iconSize.pushHint"}}</p>
+                </div>
+            </fieldset>
+        {{/if}}
+    </div>
+
+    <footer class="form-footer">
+        <button type="submit">
+            <i class="fa-solid fa-floppy-disk" inert></i> {{localize "RDHF.iconSize.save"}}
+        </button>
+        <button type="button" data-action="cancel">
+            <i class="fa-solid fa-xmark" inert></i> {{localize "RDHF.dialog.cancel"}}
+        </button>
+    </footer>
+</div>

@@ -60,6 +60,7 @@ import { chipTooltip, windowLine } from './recency-text.mjs';
 import { formatDay } from './date-text.mjs';
 import { paintFeatCount } from './count-text.mjs';
 import { localizeCheck } from './requirement-text.mjs';
+import { iconSizeHeaderControl } from './icon-size-config.mjs';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -146,6 +147,11 @@ export class FeatCatalog extends HandlebarsApplicationMixin(ApplicationV2) {
   };
 
   static PARTS = { main: { template: TEMPLATES.CATALOG } };
+
+  /** The ⋮ menu carries the Display dialog, one click from the icons it sizes. */
+  _getHeaderControls() {
+    return [...super._getHeaderControls(), iconSizeHeaderControl()];
+  }
 
   get id() {
     return `${PREFIX}-catalog-${this.actor.id}`;
@@ -823,6 +829,9 @@ export function registerCatalogHooks() {
     if (setting.key === `${MODULE_ID}.${SETTINGS.EXCLUDED_ACTORS}`) return;
     // Nor does the GM's sidebar button, for the same reason.
     if (setting.key === `${MODULE_ID}.${SETTINGS.SIDEBAR_BUTTON}`) return;
+    // Nor does the icon size table default: it is painted onto the page through two
+    // custom properties (display/icon-size.mjs), and a row's size needs no render.
+    if (setting.key === `${MODULE_ID}.${SETTINGS.ICON_TABLE}`) return;
     if (setting.key?.startsWith(`${MODULE_ID}.`)) {
       for (const app of openCatalogs.values()) app.render();
     }

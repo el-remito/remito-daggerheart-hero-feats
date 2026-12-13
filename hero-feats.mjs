@@ -7,9 +7,17 @@
  */
 
 import { MODULE_ID, PREFIX, TEMPLATES, ACTOR_TYPES, SETTINGS } from './scripts/constants.mjs';
-import { registerSettings, registerRegistryMenu, getSidebarButton } from './scripts/settings.mjs';
+import {
+  registerSettings,
+  registerRegistryMenu,
+  registerDisplayMenu,
+  getSidebarButton,
+  applyIconSize,
+  consumeIconPush
+} from './scripts/settings.mjs';
 import { FeatRegistryConfig } from './scripts/apps/feat-registry-config.mjs';
 import { FeatCatalog, openCatalog, registerCatalogHooks } from './scripts/apps/feat-catalog.mjs';
+import { IconSizeConfig, openIconSizeConfig } from './scripts/apps/icon-size-config.mjs';
 import { injectBadge, repaintBadges } from './scripts/badge/badge.mjs';
 import { promptOnOpen } from './scripts/badge/change-prompt.mjs';
 import { grantFeat, revokeFeat, getPointPool, buildActorSnapshot } from './scripts/data/actor-state.mjs';
@@ -20,6 +28,7 @@ import { resyncFeat, resyncAll, countAffected } from './scripts/data/resync.mjs'
 Hooks.once('init', () => {
   registerSettings();
   registerRegistryMenu(FeatRegistryConfig);
+  registerDisplayMenu(IconSizeConfig);
   foundry.applications.handlebars.loadTemplates(Object.values(TEMPLATES));
 });
 
@@ -31,6 +40,11 @@ Hooks.once('ready', async () => {
 
   registerCatalogHooks();
   invalidatePackCache();
+
+  // Feat icon size (v1.12.0). A push the GM made while this player was offline lands
+  // now, once; otherwise the stored choice is painted. Either way before any window
+  // opens, so no Feat row is ever drawn at the wrong size first.
+  if (!consumeIconPush()) applyIconSize();
 
   // Awaited before the API is exposed, so nothing renders a taxonomy that is about
   // to change under it. Foundry does not await the hook itself, but the ordering
@@ -76,6 +90,7 @@ Hooks.once('ready', async () => {
   game.modules.get(MODULE_ID).api = {
     openCatalog,
     openRegistry: () => new FeatRegistryConfig().render(true),
+    openDisplay: openIconSizeConfig,
     grantFeat,
     revokeFeat,
     getPointPool,
@@ -107,4 +122,4 @@ Hooks.on('renderSettings', (app, html) => {
   section.append(button);
 });
 
-export { FeatCatalog, FeatRegistryConfig, ACTOR_TYPES };
+export { FeatCatalog, FeatRegistryConfig, IconSizeConfig, ACTOR_TYPES };

@@ -143,6 +143,16 @@ acquired ones (deletes the granted item and refunds the point, and is listed und
 A free grant is chipped **Granted** rather than **Acquired**, so it is clear at a glance which Feats
 were paid for.
 
+### Icon size
+
+Feat icons can be drawn larger. Everyone picks their own size under **Display** in the module
+settings, or from the **⋮** menu of the catalog or the Feat Registry (see *For players*). As GM you
+also set the **Table default**: Small, Medium, Large or a custom size. Players follow it until they
+pick a size of their own. Saving the default does not change the size of a player who picked
+their own. **Apply to all players now** sets every player back to following the default, including
+players who picked their own size. Players who are offline get it the next time they log in, and
+GMs are never affected.
+
 ### Statistics
 
 The registry's fifth tab answers "is what I am building actually balanced?" — the question a list
@@ -207,6 +217,12 @@ The filter rail applies to whichever tab is open.
 An acquired Feat is added to your character as an ordinary Feature, in the **Features** tab — its
 actions, effects and resources all work exactly as they normally would.
 
+Icons too small to make out? Open **Icon size** from the catalog's **⋮** menu (or **Display** in
+the module settings). Pick Small, Medium, Large, or a custom size up to 200%, and see the result on
+a sample Feat before you save. **Shuffle** shows another Feat. *Also scale the small icons* grows
+the small icons in lists and prompts too. Until you pick a size, you follow your GM's table
+default.
+
 ## Installation
 
 Manifest URL:
@@ -218,6 +234,10 @@ https://raw.githubusercontent.com/el-remito/remito-daggerheart-hero-feats/main/m
 Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.7.1).
 
 ## Changelog
+
+### v1.12.0
+- **Bigger Feat icons, if you want them.** A new **Display** dialog sets how big Feat icons are drawn in the catalog and the Feat Registry: Small (today's size), Medium, Large, or a custom size up to 200%. A preview shows a random Feat at your size before you save, and **Shuffle** shows another. You can also scale the small icons in the Curation queue, the Sources list, the Statistics table and the changed-Feat prompt by the same amount. Open it from **Display** in the module settings or from **Icon size** in the **⋮** menu of the catalog or the Feat Registry
+- **Each player chooses their own size, and the GM sets the default.** The GM's **Table default** applies to every player who hasn't picked a size. **Apply to all players now** sets every player back to following it. Players who are offline get it the next time they log in, and they can change their size again afterwards. Nothing changes until someone picks a size: everyone starts on the default, which starts at Small
 
 ### v1.11.4
 - **Shorter requirement badges.** A requirement listing several things of one kind names the kind once: *Has Feat A or Has Feat B or Has Feat C* now reads *Has Feat A, Feat B, or Feat C*. This covers advanced expressions, with OR or AND, and the ordinary Feature, Class, Subclass and Investment lists

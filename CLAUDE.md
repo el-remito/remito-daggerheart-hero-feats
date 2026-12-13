@@ -56,6 +56,7 @@ scripts/
     ownership.mjs           the owner's end: pending changes, the refund rule, planRefund's cascade
     plain-text.mjs          a description's HTML and enrichers as readable plain text
     review.mjs              the review export: selection, entries, validation, schemaNotes, context
+    icon-size.mjs           Feat icon size: presets, the custom %, follow-the-table, the push rule
   apps/
     requirement-text.mjs    the ONLY place a requirement descriptor becomes display text
     recency-text.mjs        the ONLY place a recency rule becomes a chip tooltip
@@ -64,6 +65,8 @@ scripts/
     feat-catalog.mjs        player + GM catalog (one instance per actor, tracked in openCatalogs)
     feat-registry-config.mjs  GM registry (7 tabs), registered via registerMenu
     review-export-dialog.mjs  the Export for review dialog: selection + live count
+    icon-size-config.mjs    the Display dialog (icon size), registerMenu + both windows' ⋮ menu
+  display/icon-size.mjs     the ONLY writer of the icon-size custom properties on the page root
   badge/badge.mjs           renderActorSheetV2 injection next to Level
   badge/change-prompt.mjs   renderActorSheetV2 (first render only): the owner's change prompt
 ```
@@ -71,7 +74,10 @@ scripts/
 Import direction is one-way: `apps/` → `data/` → `logic/` → `constants.mjs`. `requirement-text.mjs`,
 `recency-text.mjs`, `date-text.mjs`, `count-text.mjs` and `review-export-dialog.mjs` are the five modules inside `apps/`
 that another app imports; all are leaves (they reach only `logic/`, or nothing), so the direction
-still holds and there is no cycle.
+still holds and there is no cycle. `icon-size-config.mjs` is a sixth, imported by the catalog and
+the registry for their ⋮ entry: it reaches `settings.mjs`, `data/registry.mjs` and
+`requirement-text.mjs` but no other window, so there is still no cycle. `display/icon-size.mjs`
+imports nothing at all, which is what lets `settings.mjs` call it from a setting's `onChange`.
 
 ## Data shapes
 
@@ -201,6 +207,19 @@ Automation tab's **Changed Feats** section as a working copy saved by Save (`#ch
 PERMISSION and this is a NOTIFICATION, and Keep exists whether or not any refund route is on. It
 has no Reset button — a single checkbox is its own reset.
 
+Feat icon size (v1.12.0) is TWO settings, both read through a normalizer in
+`logic/icon-size.mjs` on every access:
+
+```js
+iconSize        (client)  { mode: 'follow'|'small'|'medium'|'large'|'custom', percent, compact, pushSeen }
+iconSizeDefault (world)   { mode: 'small'|'medium'|'large'|'custom',          percent, compact, pushedAt }
+```
+
+Presets are 34 / 48 / 64 px (Small IS the pre-v1.12.0 size); `percent` is 100–200, step 5, of
+34px. The client value starts at **`follow`**, which is what lets a GM's default mean anything: a
+client setting cannot otherwise tell "picked Small" from "never touched it". A follower takes the
+table's `compact` switch along with its size. No migration — every default draws today's icons.
+
 Actor flag `actor.flags['remito-daggerheart-hero-feats'].state`:
 
 ```js
@@ -290,6 +309,13 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
 - **The first write of a setting fires `createSetting`, not `updateSetting`.** A reaction that must
   not miss it belongs in the setting's `onChange`, which core calls for both — as `SIDEBAR_BUTTON`
   does, since re-rendering `ui.settings` needs no import from `apps/`.
+- **Never await slow work in `_onRender`: the window is positioned AFTER it.** ApplicationV2's
+  `#render` (`client/applications/api/application.mjs:~579-597`) inserts the element, awaits
+  `_onFirstRender`, `_onRender` and `_postRender`, and only then calls `setPosition`. Anything
+  awaited in those hooks leaves the window on the page, unpositioned, in the top-left corner.
+  The Display dialog showed that in v1.12.0 while `listFeats` indexed the source packs. Slow
+  loading belongs in `_preFirstRender` (awaited before the element exists) or
+  `_prepareContext`, where it delays the opening instead of showing it in the wrong place.
 - **The level anchor** is `.character-header-sheet .name-row .level-div h3.label`
   (`templates/sheets/actors/character/header.hbs:12-38`). Under LIMITED permission the header part
   is not rendered at all — a missing anchor is normal, not an error.
@@ -974,6 +1000,43 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
   character whose only history is refunds is gathered (so their rows reach the list) but filtered out
   of the character table, which still lists owners only; `excludedCount` therefore counts excluded
   ROWS rather than subtracting list lengths.
+
+## Feat icon size (v1.12.0)
+
+- **Per user, with a GM default and a one-shot push, and that split is the design.** Readability
+  depends on the reader's eyes and screen, so the size is a CLIENT setting, the `INVEST_LAYOUT`
+  reasoning. The GM's `iconSizeDefault` serves only users on `follow`. **Apply to all players
+  now** stamps `pushedAt`, and a client whose `pushSeen` is older is reset to `follow` once
+  (`applyPush` keeps their own numbers). A connected client catches it in the WORLD setting's
+  `onChange`, which runs on every client. That's why there is no socket. An offline one catches
+  it in `ready` (`consumeIconPush`). The `seenAt`-against-`updatedAt` idea again. **GMs are never
+  pushed to** (`pushPending` returns false for `isGM`). `setIconPreference` re-reads `pushSeen`
+  rather than trusting the caller, so a Save can neither mark a push seen nor un-see one, and
+  `setIconTable` without `push` keeps the stored stamp, so saving a default never re-fires an old
+  push.
+- **A size is two custom properties on the document ROOT, never a re-render.**
+  `--rdhf-feat-img-size` (px) drives `.rdhf-feat-img`; `--rdhf-feat-img-compact-scale` multiplies
+  the 22px `--small` icons and the change prompt's 28px. This is the stylesheet's one deliberate
+  exception to "tokens scoped to `.rdhf`": the icons live in three kinds of window, including ones
+  opened after the change, and the CSS fallbacks are the old sizes. The client setting's
+  `onChange` repaints. The catalog's broad `updateSetting` hook skips `iconSizeDefault` for the
+  same reason it skips `INVEST_LAYOUT`. A new Feat icon must be an `.rdhf-feat-img`, or a size
+  with its own override must multiply by the compact scale, or it silently ignores the setting.
+- **The Display dialog previews and reverts.** Every input repaints the page with the user's own
+  draft, resolved against the draft table, and repaints the preview wrapper (inline properties,
+  inherited by the sample row) with the section last edited. `_onClose` always calls
+  `applyIconSize()`, so Cancel, the ✕ and Save all leave the page on what is STORED. The sample is
+  random from `listFeats()` with no snapshot, the player-visible set, which a GM gets too. A
+  Secret Feat can never be shown. The rows are built in JS from the catalog's own classes, with
+  muted requirement chips via `describeRequirements`. The window does not wear `.rdhf`, like the
+  review dialog: only `.rdhf-size-preview-rows` does. Its classes are all `rdhf-size-*`: the
+  first build used `rdhf-icon-preview`, which is the Taxonomy tab's absolutely positioned glyph. It is a singleton by the registry's
+  `render()` guard, because a swapped-out instance would leave its preview painted on the page.
+  Its listeners bind in `_onFirstRender`: with `tag: 'form'` the root survives re-renders.
+  The percentage's slider and number field always show the size IN EFFECT, locked on a preset
+  or Follow, and **entering Custom seeds `percent` from that size**. This departs on purpose
+  from recency's "a mode's ignored fields are restored": a locked slider that never moved read
+  as broken, and restoring an old percentage on unlock made the icon jump.
 
 ## The review export (v1.11.0)
 

@@ -83,6 +83,7 @@ import { buildCurationQueue, nextInQueue } from '../logic/curation.mjs';
 import { REVIEW_FORMAT, buildReviewPayload, selectionRecords } from '../logic/review.mjs';
 import { gatherReviewFeats } from '../data/review-export.mjs';
 import { askReviewSelection } from './review-export-dialog.mjs';
+import { iconSizeHeaderControl } from './icon-size-config.mjs';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -264,6 +265,14 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
   };
 
   static PARTS = { main: { template: TEMPLATES.REGISTRY_CONFIG } };
+
+  /**
+   * The ⋮ menu carries the Display dialog. Opening it touches none of this window's
+   * working copies, so the close prompt is not involved.
+   */
+  _getHeaderControls() {
+    return [...super._getHeaderControls(), iconSizeHeaderControl()];
+  }
 
   /**
    * ApplicationV2 has NO dragDrop option — only ActorSheetV2/ItemSheetV2 read one and

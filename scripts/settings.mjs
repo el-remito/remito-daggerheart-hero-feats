@@ -23,6 +23,16 @@ import { invalidatePackCache } from './data/registry.mjs';
 import { normalizeAutomation, withUntrackedCategories } from './logic/automation.mjs';
 import { normalizeRecency } from './logic/recency.mjs';
 import { normalizeRefunds } from './logic/ownership.mjs';
+import {
+  DEFAULT_ICON_PREFERENCE,
+  DEFAULT_ICON_TABLE,
+  applyPush,
+  normalizeIconPreference,
+  normalizeIconTable,
+  pushPending,
+  resolveIconSize
+} from './logic/icon-size.mjs';
+import { paintIconSize } from './display/icon-size.mjs';
 
 /**
  * The source list as it stood at the last invalidation, so a registry write that did
@@ -197,6 +207,53 @@ export function registerSettings() {
     type: Boolean,
     default: true
   });
+
+  // How big a Feat's icon is drawn (v1.12.0). CLIENT, for the reason INVEST_LAYOUT is:
+  // how readable an icon is depends on the reader's eyes and screen, and one player's
+  // request must not make every row taller for the whole table. Starts at FOLLOW, so it
+  // draws the table default below until this user picks a size of their own.
+  //
+  // config: false — the Display dialog (a registerMenu every user can open) is its one
+  // editor, because the sheet cannot show "percentage only on Custom" or a preview.
+  // onChange repaints in place; nothing re-renders for a size.
+  game.settings.register(MODULE_ID, SETTINGS.ICON_SIZE, {
+    scope: 'client',
+    config: false,
+    type: Object,
+    default: foundry.utils.deepClone(DEFAULT_ICON_PREFERENCE),
+    onChange: () => applyIconSize()
+  });
+
+  // The GM's table default for the same, plus the stamp of their last push. WORLD, so its
+  // onChange runs on every connected client: that is how a push reaches the table without
+  // any socket traffic. A player offline at the time catches up on ready, by the same
+  // stamp comparison (consumeIconPush).
+  game.settings.register(MODULE_ID, SETTINGS.ICON_TABLE, {
+    scope: 'world',
+    config: false,
+    type: Object,
+    default: foundry.utils.deepClone(DEFAULT_ICON_TABLE),
+    onChange: () => {
+      if (!consumeIconPush()) applyIconSize();
+    }
+  });
+}
+
+/**
+ * The Display dialog, in Configure Settings for EVERY user — `restricted: false`, since a
+ * player owns their own icon size. Registered like the registry menu, from the entry
+ * point, so this file needs no import from apps/.
+ * @param {typeof foundry.applications.api.ApplicationV2} appClass
+ */
+export function registerDisplayMenu(appClass) {
+  game.settings.registerMenu(MODULE_ID, SETTINGS.DISPLAY_MENU, {
+    name: 'RDHF.iconSize.menu.name',
+    label: 'RDHF.iconSize.menu.label',
+    hint: 'RDHF.iconSize.menu.hint',
+    icon: 'fa-solid fa-magnifying-glass-plus',
+    type: appClass,
+    restricted: false
+  });
 }
 
 /**
@@ -269,6 +326,61 @@ export function getRefunds() {
 
 export async function setRefunds(refunds) {
   return game.settings.set(MODULE_ID, SETTINGS.REFUNDS, normalizeRefunds(refunds));
+}
+
+/** This user's own icon size choice, normalized on every read. */
+export function getIconPreference() {
+  return normalizeIconPreference(game.settings.get(MODULE_ID, SETTINGS.ICON_SIZE));
+}
+
+/**
+ * Writes this user's choice. `pushSeen` is not the dialog's to move, so it is carried
+ * over from the stored value whatever the caller passed: a Save made just before a
+ * push lands must not mark the push as seen, nor un-see one.
+ */
+export async function setIconPreference(preference) {
+  const { pushSeen } = getIconPreference();
+  return game.settings.set(MODULE_ID, SETTINGS.ICON_SIZE, {
+    ...normalizeIconPreference(preference),
+    pushSeen
+  });
+}
+
+/** The GM's table default, normalized on every read. */
+export function getIconTable() {
+  return normalizeIconTable(game.settings.get(MODULE_ID, SETTINGS.ICON_TABLE));
+}
+
+/**
+ * Saves the table default. With `push`, it is also stamped as a push, which resets every
+ * player to following it — once, now for those connected and at next login for the rest.
+ * Without, the stored stamp is kept, so saving a default never re-fires an old push.
+ */
+export async function setIconTable(table, { push = false } = {}) {
+  const pushedAt = push ? Date.now() : getIconTable().pushedAt;
+  return game.settings.set(MODULE_ID, SETTINGS.ICON_TABLE, {
+    ...normalizeIconTable(table),
+    pushedAt
+  });
+}
+
+/** Paints this user's resolved icon size onto the page. Safe to call at any time. */
+export function applyIconSize() {
+  paintIconSize(resolveIconSize(getIconPreference(), getIconTable()));
+}
+
+/**
+ * Applies a push this user has not seen yet: back to following the table default. Called
+ * on ready (for a player who was offline) and from the table default's onChange (for one
+ * who was connected). Returns true when it wrote, in which case the preference's own
+ * onChange does the repaint. GMs are never pushed to.
+ */
+export function consumeIconPush() {
+  const preference = getIconPreference();
+  const table = getIconTable();
+  if (!pushPending(preference, table, { isGM: game.user?.isGM })) return false;
+  game.settings.set(MODULE_ID, SETTINGS.ICON_SIZE, applyPush(preference, table));
+  return true;
 }
 
 /** Whether owners are asked about a changed Feat as they open their sheet. */

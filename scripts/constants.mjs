@@ -26,7 +26,10 @@ export const SETTINGS = {
   RECENCY: 'recency',
   REFUNDS: 'refunds',
   CHANGE_PROMPT: 'changePrompt',
-  SIDEBAR_BUTTON: 'sidebarButton'
+  SIDEBAR_BUTTON: 'sidebarButton',
+  ICON_SIZE: 'iconSize',
+  ICON_TABLE: 'iconSizeDefault',
+  DISPLAY_MENU: 'displayMenu'
 };
 
 /** How the My Investments tab lays its Categories out. Per user, never shared. */
@@ -171,7 +174,8 @@ export const DEFAULT_INVESTMENT_BY_LEVEL = {
 export const TEMPLATES = {
   CATALOG: `modules/${MODULE_ID}/templates/feat-catalog.hbs`,
   REGISTRY_CONFIG: `modules/${MODULE_ID}/templates/feat-registry-config.hbs`,
-  FEAT_ROW: `modules/${MODULE_ID}/templates/partials/feat-row.hbs`
+  FEAT_ROW: `modules/${MODULE_ID}/templates/partials/feat-row.hbs`,
+  ICON_SIZE: `modules/${MODULE_ID}/templates/icon-size-config.hbs`
 };
 
 /** The character sheet anchor the Feat Point badge is appended to. */

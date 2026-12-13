@@ -535,9 +535,15 @@ details[open] > summary .rdhf-arrow {
     padding: 7px 9px;
 }
 
+/* v1.12.0: every Feat icon is sized from two custom properties on the document root,
+   written by scripts/display/icon-size.mjs from the user's Display choice. The
+   fallbacks are the pre-v1.12.0 sizes, so a page painted before the module's ready hook
+   (or with the properties missing) draws exactly what it always did. The main icon takes
+   a pixel size; the compact ones take a factor, which is 1 unless the user asked for
+   them to scale with the main icon. */
 .rdhf-feat-img {
-    width: 34px;
-    height: 34px;
+    width: var(--rdhf-feat-img-size, 34px);
+    height: var(--rdhf-feat-img-size, 34px);
     object-fit: cover;
     border: 1px solid var(--rdhf-border);
     border-radius: 3px;
@@ -545,8 +551,8 @@ details[open] > summary .rdhf-arrow {
 }
 
 .rdhf-feat-img--small {
-    width: 22px;
-    height: 22px;
+    width: calc(22px * var(--rdhf-feat-img-compact-scale, 1));
+    height: calc(22px * var(--rdhf-feat-img-compact-scale, 1));
 }
 
 /* Requirement fields that accept a dropped Feat or Feature. */
@@ -2720,8 +2726,8 @@ details[open] > summary .rdhf-arrow {
 }
 
 .rdhf-change-prompt .rdhf-feat-img {
-    width: 28px;
-    height: 28px;
+    width: calc(28px * var(--rdhf-feat-img-compact-scale, 1));
+    height: calc(28px * var(--rdhf-feat-img-compact-scale, 1));
 }
 
 /* The card already wears the purple edge; a second one on the note read as a double line. */
@@ -3077,4 +3083,178 @@ details[open] > summary .rdhf-arrow {
 .rdhf-review-dialog textarea {
     width: 100%;
     resize: vertical;
+}
+
+/* ── v1.12.0: the Display dialog ──────────────────────────────────────────── */
+
+/* Every class here is rdhf-size-*, never rdhf-icon-*: .rdhf-icon-preview is the Taxonomy
+   tab's absolutely positioned 16px glyph, and the first build of this dialog reused the
+   name, which pinned the whole preview into a floating sliver. */
+
+/* Like the review dialog, the window does not wear .rdhf: it keeps core's form styling,
+   and only the preview rows (.rdhf on their own wrapper) take the module's tokens.
+   The layout follows the tall-dialog rules: a fixed window height, the preview and the
+   footer at their own size, and only the sections between them scrolling, so nothing
+   overflows .window-content and a focused control has nothing to scroll. */
+.rdhf-size .window-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.rdhf-size-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.rdhf-size-preview {
+    flex: none;
+}
+
+/* Core lays a footer out as a row only under .standard-form, which this window does not
+   wear (it would restyle every fieldset too), so the row is stated here. */
+.rdhf-size .form-footer {
+    flex: none;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.rdhf-size .form-footer > button {
+    flex: 1 1 0;
+}
+
+.rdhf-size-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+}
+
+.rdhf-size-preview-head button {
+    flex: none;
+    width: auto;
+}
+
+/* The rows sit on the catalog's own deep panel, so the sample is seen against the
+   background it will really have. */
+.rdhf-size-preview-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid var(--rdhf-border);
+    border-radius: 4px;
+    background: var(--rdhf-panel-deep);
+}
+
+/* Display only: the sample is a row, not a control, so it does not pretend to hover. */
+.rdhf-size-preview-row,
+.rdhf-size-preview-row:hover {
+    border-color: var(--rdhf-border);
+}
+
+.rdhf-size-preview-compact {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 9px;
+    border: 1px solid var(--rdhf-border);
+    border-radius: 4px;
+    background: var(--rdhf-panel);
+}
+
+.rdhf-size-sections {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-right: 0.25rem;
+}
+
+/* A flex column that scrolls must not squash its rows to fit instead. */
+.rdhf-size-sections > * {
+    flex-shrink: 0;
+}
+
+.rdhf-size-section {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.rdhf-size-section .hint {
+    margin: 0;
+}
+
+.rdhf-size-modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem 0.75rem;
+}
+
+.rdhf-size-mode,
+.rdhf-size-compact {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+/* Follow is the one long label, and the option a player starts on: a row of its own. */
+.rdhf-size-mode:has(span[data-follow-label]) {
+    grid-column: 1 / -1;
+}
+
+.rdhf-size-percent {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.rdhf-size-percent-label {
+    flex: none;
+}
+
+/* The slider takes the row's spare width; the field beside it stays narrow. */
+.rdhf-size-percent input[type='range'] {
+    flex: 1 1 auto;
+    min-width: 6rem;
+}
+
+.rdhf-size-percent-field {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.rdhf-size-percent input[type='number'] {
+    width: 4.5em;
+}
+
+.rdhf-size-percent input:disabled {
+    opacity: 0.5;
+}
+
+/* A fixed width, so the slider does not jump as "34 px" becomes "68 px" or empties
+   on Follow. */
+.rdhf-size-px {
+    flex: none;
+    min-width: 3.5em;
+    opacity: 0.7;
+}
+
+.rdhf-size-push {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-top: 0.25rem;
 }
