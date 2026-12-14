@@ -61,6 +61,7 @@ import { formatDay } from './date-text.mjs';
 import { paintFeatCount } from './count-text.mjs';
 import { localizeCheck } from './requirement-text.mjs';
 import { iconSizeHeaderControl } from './icon-size-config.mjs';
+import { parkDistantRows } from '../display/row-parking.mjs';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -177,6 +178,13 @@ export class FeatCatalog extends HandlebarsApplicationMixin(ApplicationV2) {
   async close(options) {
     openCatalogs.delete(this.actor.id);
     return super.close(options);
+  }
+
+  /** Stops parking rows once the window is really gone. */
+  _onClose(options) {
+    super._onClose(options);
+    this._stopParking?.();
+    this._stopParking = null;
   }
 
   /** Remembers which rows were expanded, so a re-render does not collapse them. */
@@ -437,6 +445,16 @@ export class FeatCatalog extends HandlebarsApplicationMixin(ApplicationV2) {
         pane.scrollTop += top - strip - 8;
       }
     }
+
+    // Rows far from view are parked (v1.12.1, issue #2: display/row-parking.mjs), in both
+    // Feat tabs. Started last, so "Look now" measured a list laid out at full size. A tab
+    // switch needs nothing: the rows of the hidden tab have no box and are never parked,
+    // and showing them makes each one re-ask through the helper's ResizeObserver.
+    this._stopParking?.();
+    this._stopParking = parkDistantRows(
+      el.querySelector(`.${PREFIX}-list-pane`),
+      [...el.querySelectorAll(`.${PREFIX}-feat-list > li`)]
+    );
   }
 
   /**

@@ -509,6 +509,19 @@ details[open] > summary .rdhf-arrow {
     gap: 6px;
 }
 
+/* v1.12.1 (issue #2): a row far from view is parked by display/row-parking.mjs, which
+   explains why. Its children leave rendering and the row keeps the height it had, so the
+   scrollbar and the rows around it do not move. */
+.rdhf-feat-list > li.is-parked,
+.rdhf-reg-list > li.is-parked {
+    block-size: var(--rdhf-parked-size);
+}
+
+.rdhf-feat-list > li.is-parked > *,
+.rdhf-reg-list > li.is-parked > * {
+    display: none;
+}
+
 .rdhf-feat {
     border: 1px solid var(--rdhf-border);
     border-radius: 4px;

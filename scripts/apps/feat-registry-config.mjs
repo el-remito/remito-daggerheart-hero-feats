@@ -84,6 +84,7 @@ import { REVIEW_FORMAT, buildReviewPayload, selectionRecords } from '../logic/re
 import { gatherReviewFeats } from '../data/review-export.mjs';
 import { askReviewSelection } from './review-export-dialog.mjs';
 import { iconSizeHeaderControl } from './icon-size-config.mjs';
+import { parkDistantRows } from '../display/row-parking.mjs';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -1046,6 +1047,12 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
     if (scroller && this._scrollTop) scroller.scrollTop = this._scrollTop;
     const queue = el.querySelector(`.${PREFIX}-cur-queue-scroll`);
     if (queue && this._curationScroll) queue.scrollTop = this._curationScroll;
+
+    // The Feats tab parks its rows far from view (v1.12.1, issue #2: display/row-parking.mjs).
+    // Started last, so the scroll above is restored against a list laid out at full size.
+    // Every other tab has no .rdhf-reg-list, and the call is a no-op there.
+    this._stopParking?.();
+    this._stopParking = parkDistantRows(scroller, [...el.querySelectorAll(`.${PREFIX}-reg-list > li`)]);
   }
 
   /**
@@ -3241,5 +3248,12 @@ export class FeatRegistryConfig extends HandlebarsApplicationMixin(ApplicationV2
     } else if (choice !== 'discard') return this; // cancel, or the dialog was dismissed
 
     return super.close(options);
+  }
+
+  /** Stops parking rows. Here rather than in close(), which may still be cancelled. */
+  _onClose(options) {
+    super._onClose(options);
+    this._stopParking?.();
+    this._stopParking = null;
   }
 }

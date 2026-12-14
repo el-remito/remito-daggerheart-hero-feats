@@ -235,6 +235,9 @@ Requires Foundry VTT v14 and the Daggerheart system (2.5.0+, verified against 2.
 
 ## Changelog
 
+### v1.12.1
+- **Fixed: the Feat Registry's Feats tab and the catalog stuttered on a world with many Feats.** With a long list of Feats open, either window could drop to around half the usual frame rate. Scrolling made it worse, and so did anything animating elsewhere on the page, such as the pulsing **My Feats** tab. Feats far above or below the visible part of the list are now set aside until you scroll back to them, so both windows stay smooth however many Feats your world has. One side effect: your browser's own Find (Ctrl+F) no longer finds those Feats. The search box in each window finds them as before
+
 ### v1.12.0
 - **Bigger Feat icons, if you want them.** A new **Display** dialog sets how big Feat icons are drawn in the catalog and the Feat Registry: Small (today's size), Medium, Large, or a custom size up to 200%. A preview shows a random Feat at your size before you save, and **Shuffle** shows another. You can also scale the small icons in the Curation queue, the Sources list, the Statistics table and the changed-Feat prompt by the same amount. Open it from **Display** in the module settings or from **Icon size** in the **⋮** menu of the catalog or the Feat Registry
 - **Each player chooses their own size, and the GM sets the default.** The GM's **Table default** applies to every player who hasn't picked a size. **Apply to all players now** sets every player back to following it. Players who are offline get it the next time they log in, and they can change their size again afterwards. Nothing changes until someone picks a size: everyone starts on the default, which starts at Small

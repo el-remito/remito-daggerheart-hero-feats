@@ -67,6 +67,7 @@ scripts/
     review-export-dialog.mjs  the Export for review dialog: selection + live count
     icon-size-config.mjs    the Display dialog (icon size), registerMenu + both windows' ⋮ menu
   display/icon-size.mjs     the ONLY writer of the icon-size custom properties on the page root
+  display/row-parking.mjs   parks the rows of a long Feat list that are far from view (v1.12.1)
   badge/badge.mjs           renderActorSheetV2 injection next to Level
   badge/change-prompt.mjs   renderActorSheetV2 (first render only): the owner's change prompt
 ```
@@ -78,6 +79,7 @@ still holds and there is no cycle. `icon-size-config.mjs` is a sixth, imported b
 the registry for their ⋮ entry: it reaches `settings.mjs`, `data/registry.mjs` and
 `requirement-text.mjs` but no other window, so there is still no cycle. `display/icon-size.mjs`
 imports nothing at all, which is what lets `settings.mjs` call it from a setting's `onChange`.
+`display/row-parking.mjs` imports nothing either; the catalog and the registry import it.
 
 ## Data shapes
 
@@ -361,6 +363,27 @@ that is why the registry may key `feats` by UUID and the actor flag may not.
 - **Neither does switching catalog tabs.** Catalog / My Feats are two `.rdhf-section` elements
   rendered at once; `_applyFilters` displays the one matching `_tab` and counts only its rows. The
   registry's tabs *do* re-render, because each is a different form.
+- **A long Feat list parks the rows far from view** (v1.12.1, issue #2). In Chromium every row
+  that is laid out costs something on EVERY frame, on screen or off it, and the cost is paid on
+  every scroll and on every animation ANYWHERE on the page (the pulsing My Feats tab, or whatever
+  the host page animates: on Forge the Feats tab dropped frames even untouched, which it never did
+  in the desktop app). At ~180 Feats on a 75 Hz screen
+  the Feats tab ran at 33–44 fps and the catalog at ~54. Three fixes were measured and failed:
+  `content-visibility: auto` skips DRAWING an off-screen row but keeps its LAYOUT, so it held only
+  until the list had been scrolled through once; `display: none` on a closed `<details>`'s
+  `::details-content`; and plain `<div>`s in place of `<details>`. Only `display: none` on the row's
+  contents gives the cost back, so `display/row-parking.mjs` does that to every row more than half
+  the list's height out of view, with the row held at the height it had (`is-parked`,
+  `--rdhf-parked-size`). Both windows start it LAST in `_onRender` (after the scroll restore and
+  "Look now", which therefore measure a list laid out at full size) and stop it in `_onClose`, not
+  `close()`, because the registry's close can still be cancelled. The DOM is never touched, so
+  filtering, `_refreshRow`, the open-row captures and field values all work on a parked row as on
+  any other. What to accept: a parked row keeps the height it had when it left view until it comes
+  back; the browser's Find (Ctrl+F) cannot see it. The Sources list and the Curation queue are not
+  parked (left alone on purpose); a list that grows as long owes the same treatment. **Measuring:**
+  a check must scroll the WHOLE list before it measures, or it passes `content-visibility` exactly
+  as the first v1.12.1 verify run did, and it must judge the share of frames over 20 ms, not the
+  median alone: a median on budget hid 30–45% missed frames.
 - **The GM registry mirrors the player catalog** — same rail, same row shape, same `matchesFilters`
   predicate, so curation happens against the view the table sees. Only the player-facing switches
   (eligibility, hide-acquired) are left out, replaced by "hidden only". The
